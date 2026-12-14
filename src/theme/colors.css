@@ -1,0 +1,30 @@
+/* The only file with colour values. Use them as classes: bg-background, text-text, bg-primary. */
+:root {
+  --background: #F4F9FD;
+  --card: #FFFFFF;
+  --text: #12263A;
+  --primary: #2563EB;
+  --highlight: #CFE6FA;
+  --warning: #F2A93B;
+  --over-limit: #E5583E;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0D1722;
+    --card: #15243A;
+    --text: #F2F4F7;
+    --primary: #5AA9F0;
+    --highlight: #1E3550;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-text: var(--text);
+  --color-primary: var(--primary);
+  --color-highlight: var(--highlight);
+  --color-warning: var(--warning);
+  --color-over-limit: var(--over-limit);
+}

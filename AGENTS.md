@@ -1,4 +1,283 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# Steady On — guide for coding agents
+
+Read this whole file before you change anything.
+
+## What this app is
+
+Steady On is a UK iPhone app that helps people stop impulse spending on takeaways and shopping apps.
+
+When the user opens an app like Uber Eats, Steady On shows a notification with how much they have already spent this month, for example:
+
+> Steady on. £86 on takeaways this month (4 orders). Still ordering?
+
+We do **not** block apps in this version. We only nudge.
+
+- Users: people in the UK. Money is always GBP (£). Write all text in British English.
+- Platform: **iPhone only**, portrait only. No Android, no iPad layout.
+- Tone: calm and friendly. Never shame the user.
+
+## Current version: v1 (first release)
+
+Nothing is built yet beyond a basic setup. v1 includes everything below.
+
+### Main features
+
+1. **Sign in** with Apple or Google only. No email and password.
+2. **Onboarding** (one question per screen):
+   - Which apps tempt you (Apple's app picker).
+   - Rough monthly spend (chips: £50, £100, £150, £200+, or a custom number).
+   - Monthly limit.
+   - How the nudge works (preview of the notification).
+3. **Paywall** after onboarding: 7-day free trial, then **£3.99/month** or **£24.99/year**. Highlight the yearly plan as the default choice: "£24.99/year, just £2.08/month, save 48%". Uses RevenueCat.
+4. **Dashboard**: total spent this month, progress bar against the limit, "Log an order" button, list of recent orders.
+5. **Settings**: change limit, change apps, manage subscription, privacy policy, sign out, **delete my account** (Apple requires this).
+6. **Log an order by typing**: pick the shop, type the amount, save (`source = 'manual'`).
+7. **Add an order from a screenshot** (details below).
+
+### Add an order from a screenshot
+
+The user picks a screenshot (from a banking app, Uber Eats order page, receipt, etc.). The app reads the text **on the phone**, finds the shop and the amount, and asks the user to confirm before saving.
+
+Flow:
+
+1. On the dashboard or in the "Log an order" sheet, the user taps **"Add from screenshot"**.
+2. The user picks one screenshot from their photos.
+3. The app reads the text on the phone (on-device text recognition, see below).
+4. The app looks for known shop names and £ amounts (see "Shop matching" below).
+5. The app shows the **Confirm screen**:
+   - Shop (chips, pre-selected if found)
+   - Amount (number field, pre-filled if found)
+   - Date (pre-filled with today, or the date found in the text)
+   - Buttons: "Save" and "Cancel"
+   - If more than one order is found, show a list with a tick box for each one.
+6. Only after the user taps **Save** do we save the order with `source = 'screenshot'`.
+
+If nothing is found, still open the Confirm screen with empty fields and the message: "We couldn't read this one. Add the details yourself."
+
+## Hard rules for screenshots
+
+- **No AI or LLM APIs.** Do not call OpenAI, Gemini, Claude or any cloud OCR service.
+- **Screenshots never leave the phone.** Do not upload the image or the full text to Supabase, our server, or anyone else. Do not log the text to the console in production builds.
+- **Only save the final result**: shop, amount, date, source. Nothing else from the screenshot.
+- **Never save without the Confirm screen.** The user must always be able to fix a wrong number.
+- Delete any temporary copy of the image after reading it.
+- Ask for photo access only when the user taps "Add from screenshot", not at app start. Use the limited/one-photo picker where possible.
+
+## On-device text recognition
+
+- Use Apple's Vision text recognition through a React Native / Expo-compatible library.
+- Before adding a library, check: it works with our Expo SDK, it was updated recently, and it supports iOS. Prefer Expo modules first. If none exists, pick a maintained library with a config plugin.
+- This needs native code, so it **will not work in Expo Go**. Test it in the development build (`eas build --profile development --platform ios`).
+- Use `expo-image-picker` to pick the screenshot.
+- On web (browser preview), hide the "Add from screenshot" button. Use `Platform.OS === 'ios'` or `.ios.tsx` / `.web.tsx` files.
+
+## Shop matching (simple rules, no AI)
+
+Put this code in `src/features/scan/` and keep it as plain TypeScript functions so it is easy to test.
+
+### Known shops
+
+Keep the list in `src/features/scan/merchants.ts`. Each shop has a display name and lower-case aliases:
+
+| Shop        | Aliases to look for                       |
+| ----------- | ----------------------------------------- |
+| Uber Eats   | `uber eats`, `ubereats`, `uber *eats`     |
+| Deliveroo   | `deliveroo`, `roofoods`                   |
+| Just Eat    | `just eat`, `just-eat`, `justeat`         |
+| McDonald's  | `mcdonald`, `mcdonalds`, `mcdonald's`     |
+| Wetherspoon | `wetherspoon`, `jd wetherspoon`, `spoons` |
+| KFC         | `kfc`                                     |
+| Domino's    | `domino`, `dominos`, `domino's`           |
+| Greggs      | `greggs`                                  |
+| ASOS        | `asos`                                    |
+| Amazon      | `amazon`, `amzn`                          |
+| Other       | (user types it)                           |
+
+Matching rules:
+
+- Make the text lower case and collapse extra spaces before matching.
+- Match whole words where possible, so "amazon" does not match inside another word.
+- If no shop is found, leave the shop empty for the user to pick.
+
+### Amount rules
+
+- Look for money like `£12.50`, `£12`, `12.50 GBP`, `-£12.50`.
+- If a line has a shop name, use the amount on the **same line**, or the **next line** if the same line has none.
+- On order pages and receipts, prefer the amount next to words like `total`, `order total`, `you paid`, `charged`.
+- Ignore amounts next to `balance`, `available`, `subtotal`, `delivery fee`, `service fee`, `tip`, `refund`, `saved`.
+- Ignore amounts above £500 (probably not a takeaway; let the user type it).
+- Store money as **whole pence** (`1250` for £12.50). Never use floats for saving.
+
+### Date rules
+
+- Look for UK dates like `13 Dec`, `13 December 2026`, `13/12/2026`, `Today`, `Yesterday`.
+- Treat `13/12/2026` as day/month/year (UK), never month/day.
+- If no date is found, use today.
+
+### Duplicates
+
+Before saving, check for an order with the same shop, same amount and same day. If found, ask: "Looks like you already added this. Add it again?"
+
+### Tests
+
+Add unit tests for the matching code with real-looking sample text (Monzo, Starling, Barclays, Uber Eats, Deliveroo receipts). Put sample texts in `src/features/scan/__fixtures__/`. Use fake names and numbers only. Never commit real bank screenshots.
+
+## Tech stack
+
+- **App:** Expo (React Native) + TypeScript + Expo Router. Builds with EAS.
+- **Login and data:** Supabase (Apple and Google sign-in, Postgres with row-level security).
+- **Backend:** Express 5 in `backend/` (plain JavaScript). Its main job is `GET /nudge/:token`, which returns the plain-text nudge for iOS Shortcuts.
+- **Payments:** RevenueCat (Apple in-app purchase).
+- **Screen Time:** Apple Family Controls (approved for our account). Native code, development build only.
+
+### Where data lives
+
+- The app reads and writes the user's own `profiles` and `orders` **directly through Supabase**. Row-level security makes sure users only see their own rows.
+- `orders` columns: `id`, `user_id`, `merchant`, `amount_pence`, `ordered_at`, `source` (`'manual'` or `'screenshot'`).
+
+### Database (Supabase SQL)
+
+This is the full database. It is run once in the Supabase SQL Editor. Do not change these tables without asking. If a change is needed, write it as new SQL and tell the user to run it.
+
+```sql
+-- Profiles: one row per user, made automatically on sign-up
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  nudge_token text unique not null
+    default encode(extensions.gen_random_bytes(16), 'hex'),
+  monthly_limit_pence integer not null default 0
+    check (monthly_limit_pence >= 0),
+  created_at timestamptz not null default now()
+);
+
+-- Orders: each takeaway or shopping order
+create table public.orders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  merchant text not null,
+  amount_pence integer not null check (amount_pence > 0),
+  ordered_at timestamptz not null default now(),
+  source text not null default 'manual'
+    check (source in ('manual', 'screenshot'))
+);
+create index on public.orders (user_id, ordered_at desc);
+
+-- Subscriptions: who has paid. Only the backend writes here.
+create table public.subscriptions (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  is_active boolean not null default false,
+  product_id text,
+  expires_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+-- Row-level security
+alter table public.profiles enable row level security;
+alter table public.orders enable row level security;
+alter table public.subscriptions enable row level security;
+
+create policy "own profile" on public.profiles for all
+  using (auth.uid() = id) with check (auth.uid() = id);
+
+create policy "own orders" on public.orders for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Read only. No insert/update/delete policy on purpose.
+create policy "read own subscription" on public.subscriptions
+  for select using (auth.uid() = user_id);
+
+-- Make a profile automatically when a user signs up
+create function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id) values (new.id);
+  return new;
+end $$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+```
+
+Notes:
+
+- Money is always whole pence (`integer`), never decimals.
+- `nudge_token` is a random 32-character code. It is the only protection on `/nudge/:token`, so never show it in logs or share it.
+- The backend connects with the database password, which skips row-level security. So every backend query on user data must filter by the correct `user_id` itself.
+
+### Who has paid (paid users only)
+
+- Only users with an active subscription (including the 7-day free trial) can use the app. Everyone else sees the paywall.
+- The paywall must always show **Restore purchases**, **Sign out** and **Delete my account**, so users whose trial or subscription ended can still leave (Apple requires account deletion to be reachable).
+- Login is **Supabase Auth** (Apple and Google). After login, call RevenueCat `logIn` with the Supabase user ID so both use the same ID.
+- **In the app:** check the RevenueCat entitlement `pro` to decide between paywall and dashboard.
+- **In the database:** table `subscriptions` (`user_id`, `is_active`, `product_id`, `expires_at`, `updated_at`). Users can only **read** their own row. Only the backend writes to it. Never put a paid flag on `profiles`, because users can edit their own profile.
+- **Backend:** `POST /webhooks/revenuecat` updates `subscriptions`. Reject any request without the correct secret header (`REVENUECAT_WEBHOOK_SECRET`). Follow RevenueCat's webhook docs for event names and fields.
+- `GET /nudge/:token` must check `subscriptions`. If not active or expired, return: "Your Steady On subscription has ended."
+
+### Secrets
+
+- The backend uses the database password and CA certificate from its own `.env`. **Never** put the database password, service-role key or any secret in the app.
+- App env variables must start with `EXPO_PUBLIC_` and are public. Only the Supabase URL, anon key, API URL and Google client IDs go there.
+
+## Folder layout
+
+```
+src/
+  app/                    # screens only (Expo Router)
+    (auth)/welcome.tsx
+    (onboarding)/...
+    paywall.tsx
+    (tabs)/index.tsx      # dashboard
+    (tabs)/settings.tsx
+    log-order.tsx         # sheet: type an order
+    scan/confirm.tsx      # screenshot confirm screen
+  features/
+    scan/                 # screenshot reading: ocr.ts, merchants.ts, parse.ts, tests
+    orders/               # save, list, delete orders
+    auth/
+  components/             # shared UI (Button, Card, Chip, ProgressBar)
+  lib/supabase.ts
+  theme/colors.css        # the only file with colour values
+  global.css              # NativeWind entry, imported once in app/_layout.tsx
+```
+
+Keep non-screen code out of `src/app/`.
+
+## Who owns what
+
+Each tool has one job. **Ask before moving a job to a different tool** or adding a new service.
+
+| Job                                         | Owner                        |
+| ------------------------------------------- | ---------------------------- |
+| Login and sessions (Apple, Google)          | Supabase Auth                |
+| User data (profiles, orders, subscriptions) | Supabase Postgres            |
+| Payments and who has paid (source of truth) | RevenueCat                   |
+| Nudge link and RevenueCat webhook           | Express backend (`backend/`) |
+| Reading screenshot text                     | Apple Vision, on the phone   |
+| Picking tempting apps / Screen Time         | Apple Family Controls        |
+| Building and shipping the app               | Expo + EAS                   |
+
+## How we build features
+
+For every new feature or change that touches several files, follow these 6 steps. Small changes (button text, explaining a file) can skip this.
+
+1. **Understand.** Read the relevant code, this file, the current docs for any library involved, and any installed skills.
+2. **Ask.** If anything is unclear, ask the user before planning. Do not guess.
+3. **Plan.** Copy `prompts/template.md` to a new numbered file, for example `prompts/03-screenshot-scan.md`, and fill it in.
+4. **Stop and wait.** Show the plan and wait for the user to approve it. **Do not write app code before approval.**
+5. **Build.** Follow the plan step by step. Check as you go.
+6. **Verify and report.** Run the checks in "Before you say a task is done", add a report to the bottom of the plan file, and add any long-term decisions to this file.
+
+Build the screen first with fake (mock) data, then connect the real service in a separate step. If something breaks, there is only one place to look.
+
+## Building from designs
+
+When the user gives a design image, **match it**: layout, spacing, sizes, icons and text. Do not redesign it. Use the existing tokens and components. If something in the design is unclear or missing, ask.
+
+## Not in this version
+
+Bank connections (Plaid, TrueLayer, etc.), CSV import, AI parsing, charts, streaks, social features, Android, email/password login, blocking apps. Do not add these unless asked.
 
 ## Expo has changed — do not trust your training data
 
@@ -15,27 +294,45 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
+npx expo start --web        # quick preview in the browser (native features hidden)
 npx expo lint               # lint
 npx tsc --noEmit            # typecheck
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
-
-## Navigation & Routing
-
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
-
 ## Building with EAS
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`). No local Xcode needed (we develop on Windows). Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise.
 Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand. Configure native behaviour in `app.json` and config plugins.
+- Expo Go only includes its bundled native modules. Text recognition, Screen Time, Apple sign-in and native Google sign-in need the development build. Don't try Expo Go for these, even if a skill says to try Expo Go first. For everything else, Expo Go or the browser is fine.
+- If a skill disagrees with this file, **this file wins**.
+- Style with NativeWind v5 class names (`className="bg-background text-text"`). Colour values live only in `src/theme/colors.css`, with light and dark versions.
+- Prefer Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+- Bundle ID is `com.getsteadyon.app`. App Group is `group.com.getsteadyon.app`.
+- Do not start servers, run builds or change `app.json` signing settings unless asked.
+- **Never** put secret keys in the app. Only `EXPO_PUBLIC_` values that are safe to be public.
+- **Ask before** adding a new dependency, deleting any data, or changing the architecture.
+- For any library or service (Supabase, RevenueCat, Expo modules), read its current official docs first. Prefer its `llms.txt`, MCP server or skill if it has one. Do not rely on memory.
+- For Expo, use the versioned Expo docs above. Context7 is fine as a backup. Look things up once, not in both.
+- After installing packages or changing `app.json` / config plugins, tell the user to restart with `npx expo start -c`, and say if a new development build is needed.
+- Keep this file short. Only add things that can't be learned by reading the code.
+
+## Before you say a task is done
+
+1. `npx expo lint` passes.
+2. `npx tsc --noEmit` passes.
+3. Tests for any changed matching code pass. (No test tool is set up yet. The first time tests are needed, ask the user before adding one, e.g. `jest-expo`.)
+4. No secrets, real bank data or screenshot text in the code or logs.
+5. Write a short report (at the bottom of the plan file, and in chat):
+   - What changed, and in which files.
+   - What you actually checked, and how.
+   - What you could **not** check, and what the user must test on the iPhone.
+   - Any difference from the plan or the design, and why.
+   - Anything added to this file.
+
+Never say something works unless you checked it.
