@@ -239,6 +239,7 @@ src/
   components/             # shared UI (Button, Card, Chip, ProgressBar)
   lib/supabase.ts
   theme/colors.css        # the only file with colour values
+  theme/tokens.css        # type, spacing, radii, shadows
   global.css              # NativeWind entry, imported once in app/_layout.tsx
 ```
 
@@ -273,7 +274,17 @@ Build the screen first with fake (mock) data, then connect the real service in a
 
 ## Building from designs
 
+The design reference is `design-reference.png` in the project root. Open it before building or changing any screen.
+
 When the user gives a design image, **match it**: layout, spacing, sizes, icons and text. Do not redesign it. Use the existing tokens and components. If something in the design is unclear or missing, ask.
+
+## Design system (fixed)
+
+- The values in `src/theme/colors.css` and `src/theme/tokens.css` are settled. **Do not change, add or remove one unless the user asks.** If a design seems to need a new value, ask first.
+- Light mode only.
+- Font is Figtree. Show text with `Text` from `src/components/text.tsx`, using its variants and tones.
+- Build screens from `src/components/`. Do not restyle a component from a screen; `className` there is for layout only.
+- Spacing steps: 1 = 4, 2 = 8, 3 = 12, 4 = 16, 6 = 24, 8 = 32. Screen edge padding is 16. No arbitrary values such as `p-[13px]`.
 
 ## Not in this version
 
@@ -311,7 +322,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand. Configure native behaviour in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. Text recognition, Screen Time, Apple sign-in and native Google sign-in need the development build. Don't try Expo Go for these, even if a skill says to try Expo Go first. For everything else, Expo Go or the browser is fine.
 - If a skill disagrees with this file, **this file wins**.
-- Style with NativeWind v5 class names (`className="bg-background text-text"`). Colour values live only in `src/theme/colors.css`, with light and dark versions.
+- Style with NativeWind v5 class names (`className="bg-background text-text"`). Colour values live only in `src/theme/colors.css`.
 - Prefer Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 - Bundle ID is `com.getsteadyon.app`. App Group is `group.com.getsteadyon.app`.
 - Do not start servers, run builds or change `app.json` signing settings unless asked.

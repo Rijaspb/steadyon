@@ -1,30 +1,31 @@
-/* The only file with colour values. Use them as classes: bg-background, text-text, bg-primary. */
-:root {
-  --background: #F4F9FD;
-  --card: #FFFFFF;
-  --text: #12263A;
-  --primary: #2563EB;
-  --highlight: #CFE6FA;
-  --warning: #F2A93B;
-  --over-limit: #E5583E;
-}
+/*
+ * Steady On colours, from design-reference.png. Light mode only.
+ * These values are fixed: change them only when the user asks.
+ */
+@theme static {
+  /* Removes Tailwind's default palette, so only these colours exist. */
+  --color-*: initial;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0D1722;
-    --card: #15243A;
-    --text: #F2F4F7;
-    --primary: #5AA9F0;
-    --highlight: #1E3550;
-  }
-}
+  --color-transparent: transparent;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-card: var(--card);
-  --color-text: var(--text);
-  --color-primary: var(--primary);
-  --color-highlight: var(--highlight);
-  --color-warning: var(--warning);
-  --color-over-limit: var(--over-limit);
+  /* Labelled in the design */
+  --color-primary: #3db9f2;
+  --color-secondary: #0c84c7;
+  --color-text: #0b0b1a;
+  --color-text-muted: #6b7280;
+  --color-surface: #ffffff;
+  --color-background: #f4f5f7;
+  --color-border: #e5e7eb;
+  --color-glass: rgba(255, 255, 255, 0.6);
+
+  /* Sampled from the design */
+  --color-tonal: #e2f4fd;
+  --color-track: #d6eefc;
+  --color-success: #1e8e55;
+  --color-success-bg: #e3f5ea;
+  --color-danger: #c9372c;
+  --color-danger-bg: #fde7e7;
+  --color-danger-border: #e5583e;
+  --color-warning-bg: #fdf0d8;
+  --color-over-bg: #fde4df;
 }

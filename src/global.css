@@ -5,3 +5,4 @@
 @import "nativewind/theme";
 
 @import "./theme/colors.css";
+@import "./theme/tokens.css";

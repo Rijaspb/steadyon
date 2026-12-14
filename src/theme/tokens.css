@@ -1,0 +1,43 @@
+/*
+ * Steady On type, spacing, radii and shadows, from design-reference.png.
+ * These values are fixed: change them only when the user asks.
+ *
+ * Spacing scale (use only these steps): 1 = 4, 2 = 8, 3 = 12, 4 = 16, 6 = 24, 8 = 32.
+ * Screen edge padding: 4 (16).
+ * Control heights: button 14 (56), small button and chip 12 (48),
+ * input 13 (52), icon button 14 (56).
+ */
+:root {
+  font-size: 16px;
+}
+
+@theme static {
+  --spacing: 4px;
+
+  /* Each weight is its own font family. Do not add font-bold or similar. */
+  --font-figtree: "Figtree_400Regular";
+  --font-figtree-medium: "Figtree_500Medium";
+  --font-figtree-bold: "Figtree_700Bold";
+  --font-figtree-extrabold: "Figtree_800ExtraBold";
+
+  --text-*: initial;
+  --text-display: 44px;
+  --text-display--line-height: 44px;
+  --text-heading: 28px;
+  --text-heading--line-height: 34px;
+  --text-title: 18px;
+  --text-title--line-height: 24px;
+  --text-button: 17px;
+  --text-button--line-height: 22px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-caption: 14px;
+  --text-caption--line-height: 20px;
+
+  --radius-*: initial;
+  --radius-field: 14px;
+  --radius-card: 20px;
+
+  --shadow-*: initial;
+  --shadow-soft: 0 4px 14px rgba(11, 11, 26, 0.07);
+}
