@@ -6,12 +6,13 @@ import { smoothCorners } from "@/theme/shape";
 import { Icon, type IconName } from "./icon";
 import { Text } from "./text";
 
-const box = "min-h-13 flex-row items-center gap-4 rounded-field border px-4";
+const box = "min-h-13 flex-row items-center gap-4 border px-4";
 
 export function TextField({
   icon,
   error,
   label,
+  pill = false,
   onFocus,
   onBlur,
   ...props
@@ -20,17 +21,19 @@ export function TextField({
   error?: string;
   /** Read aloud by VoiceOver. */
   label: string;
+  /** Fully rounded and white, for a search box inside a grey panel. */
+  pill?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   const state = error
     ? "border-danger-border bg-surface"
     : focused
       ? "border-secondary bg-surface"
-      : "border-border bg-background";
+      : `border-border ${pill ? "bg-surface" : "bg-background"}`;
 
   return (
     <View className="gap-2">
-      <View style={smoothCorners} className={`${box} ${state}`}>
+      <View style={smoothCorners} className={`${box} ${pill ? "rounded-full" : "rounded-field"} ${state}`}>
         {icon ? <Icon name={icon} /> : null}
         <TextInput
           accessibilityLabel={label}
@@ -74,7 +77,7 @@ export function SelectField({
       accessibilityLabel={`${label}: ${value}`}
       onPress={onPress}
       style={smoothCorners}
-      className={`${box} border-border bg-background py-3 active:opacity-70`}
+      className={`${box} rounded-field border-border bg-background py-3 active:opacity-70`}
     >
       {icon ? <Icon name={icon} /> : null}
       <Text className="flex-1">{value}</Text>

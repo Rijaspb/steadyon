@@ -6,11 +6,13 @@ Read this whole file before you change anything.
 
 Steady On is a UK iPhone app that helps people stop impulse spending on takeaways and shopping apps.
 
-When the user opens an app like Uber Eats, Steady On shows a notification with how much they have already spent this month, for example:
+When the user opens an app like Uber Eats, Steady On shows a Screen Time shield with how much they have already spent this month, for example:
 
-> Steady on. £86 on takeaways this month (4 orders). Still ordering?
+> Steady On. £86 on takeaways and £40 on shopping in December. Still ordering?
 
-We do **not** block apps in this version. We only nudge.
+The shield is a **soft** one: it always has a **Continue** button that lets them into the app. We never block without a way through.
+
+The shield is the main nudge. Do not build the iOS Shortcuts nudge: it is only a fallback idea if Apple is slow to approve the extensions.
 
 - Users: people in the UK. Money is always GBP (£). Write all text in British English.
 - Platform: **iPhone only**, portrait only. No Android, no iPad layout.
@@ -27,7 +29,7 @@ Nothing is built yet beyond a basic setup. v1 includes everything below.
    - Which apps tempt you (Apple's app picker).
    - Rough monthly spend (chips: £50, £100, £150, £200+, or a custom number).
    - Monthly limit.
-   - How the nudge works (preview of the notification).
+   - How the nudge works (preview of the shield).
 3. **Paywall** after onboarding: 7-day free trial, then **£3.99/month** or **£24.99/year**. Highlight the yearly plan as the default choice: "£24.99/year, just £2.08/month, save 48%". Uses RevenueCat.
 4. **Dashboard**: total spent this month, progress bar against the limit, "Log an order" button, list of recent orders.
 5. **Settings**: change limit, change apps, manage subscription, privacy policy, sign out, **delete my account** (Apple requires this).
@@ -93,6 +95,8 @@ Keep the list in `src/features/scan/merchants.ts`. Each shop has a display name 
 | Amazon      | `amazon`, `amzn`                          |
 | Other       | (user types it)                           |
 
+Each shop also has a **category**: `takeaway` (Uber Eats, Deliveroo, Just Eat, McDonald's, Wetherspoon, KFC, Domino's, Greggs) or `shopping` (ASOS, Amazon). "Other" shops default to `other` and the user can change it. The confirm screen shows the category and lets the user change it before saving.
+
 Matching rules:
 
 - Make the text lower case and collapse extra spaces before matching.
@@ -128,16 +132,19 @@ Add unit tests for the matching code with real-looking sample text (Monzo, Starl
 - **Login and data:** Supabase (Apple and Google sign-in, Postgres with row-level security).
 - **Backend:** Express 5 in `backend/` (plain JavaScript). Its main job is `GET /nudge/:token`, which returns the plain-text nudge for iOS Shortcuts.
 - **Payments:** RevenueCat (Apple in-app purchase).
-- **Screen Time:** Apple Family Controls (approved for our account). Native code, development build only.
+- **Screen Time:** Apple Family Controls through `react-native-device-activity` (pinned to 0.6.1), which adds three app extensions: `ShieldConfiguration`, `ShieldAction` and `ActivityMonitorExtension`. Native code, development build only.
+- **Apple approvals:** the app and each of the three extensions need their own Family Controls (Distribution) approval (bundle IDs `com.getsteadyon.app.<extension name>`). Without all four, even a development build fails.
 
 ### Where data lives
 
 - The app reads and writes the user's own `profiles` and `orders` **directly through Supabase**. Row-level security makes sure users only see their own rows.
-- `orders` columns: `id`, `user_id`, `merchant`, `amount_pence`, `ordered_at`, `source` (`'manual'` or `'screenshot'`).
+- `orders` columns: `id`, `user_id`, `merchant`, `amount_pence`, `ordered_at`, `source` (`'manual'` or `'screenshot'`), `category` (`'takeaway'`, `'shopping'` or `'other'`).
+- Monthly totals come from `supabase.rpc('month_totals')`, never by adding up on the server. Months use UK time.
+- After any order is saved, edited or deleted, the app gets new totals and rewrites the shield text in the App Group, e.g. "£86 on takeaways and £40 on shopping in December. Still ordering?". Leave out a category with £0.
 
 ### Database (Supabase SQL)
 
-The full database, including permissions, is `supabase/setup.sql`; it is run once in the Supabase SQL Editor. New tables need explicit `grant`s or the app cannot reach them. The tables and policies are: Do not change these tables without asking. If a change is needed, write it as new SQL and tell the user to run it.
+The full database, including permissions, is `supabase/setup.sql`; it is run once in the Supabase SQL Editor. New tables and functions need explicit `grant`s or the app cannot reach them. Do not change these tables without asking. If a change is needed, write it as new SQL and tell the user to run it. The tables, policies and functions are:
 
 ```sql
 -- Profiles: one row per user, made automatically on sign-up
@@ -158,9 +165,24 @@ create table public.orders (
   amount_pence integer not null check (amount_pence > 0),
   ordered_at timestamptz not null default now(),
   source text not null default 'manual'
-    check (source in ('manual', 'screenshot'))
+    check (source in ('manual', 'screenshot')),
+  category text not null default 'takeaway'
+    check (category in ('takeaway', 'shopping', 'other'))
 );
 create index on public.orders (user_id, ordered_at desc);
+
+-- This month's totals per category (UK time), for the signed-in user only
+create function public.month_totals()
+returns table (category text, total_pence bigint, order_count bigint)
+language sql stable security invoker
+as $$
+  select category, sum(amount_pence), count(*)
+  from public.orders
+  where user_id = auth.uid()
+    and ordered_at >= date_trunc('month', now() at time zone 'Europe/London')
+                      at time zone 'Europe/London'
+  group by category;
+$$;
 
 -- Subscriptions: who has paid. Only the backend writes here.
 create table public.subscriptions (
@@ -287,10 +309,14 @@ When the user gives a design image, **match it**: layout, spacing, sizes, icons 
 - Spacing steps: 1 = 4, 2 = 8, 3 = 12, 4 = 16, 6 = 24, 8 = 32. Screen edge padding is 16 (24 on welcome and onboarding). No arbitrary values such as `p-[13px]`.
 - Text variants include `hero` (34, welcome headlines) and `logo` (36, the "steady on" wordmark).
 - Photos are free Unsplash images bundled in `assets/images/`. Never AI-generated, and never showing a delivery company's logo.
+- One job per screen. Buttons within thumb reach.
+- Show money as `£12.50`. Use `Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })`.
+- Every screen needs empty, loading and error states.
+- Add accessibility labels to buttons and inputs.
 
 ## Not in this version
 
-Bank connections (Plaid, TrueLayer, etc.), CSV import, AI parsing, charts, streaks, social features, Android, email/password login, blocking apps. Do not add these unless asked.
+Bank connections (Plaid, TrueLayer, etc.), CSV import, AI parsing, charts, streaks, social features, Android, email/password login, blocking apps with no way through, the iOS Shortcuts nudge. Do not add these unless asked.
 
 ## Expo has changed — do not trust your training data
 

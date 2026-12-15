@@ -10,7 +10,8 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.getsteadyon.app",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "appleTeamId": "HQ7ZMZT222"
     },
     "android": {
       "adaptiveIcon": {
@@ -37,7 +38,14 @@
         }
       ],
       "expo-secure-store",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "react-native-device-activity",
+        {
+          "appleTeamId": "HQ7ZMZT222",
+          "appGroup": "group.com.getsteadyon.app"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

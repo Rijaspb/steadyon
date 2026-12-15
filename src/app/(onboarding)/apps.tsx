@@ -71,8 +71,7 @@ export default function Apps() {
         </View>
       </ScrollView>
 
-      {/* Apple's app picker comes in its own plan. */}
-      <Button title="Choose apps" iconAfter="arrow" onPress={() => router.push("/spend")} />
+      <Button title="Choose apps" iconAfter="arrow" onPress={() => router.push("/pick-apps")} />
     </View>
   );
 }

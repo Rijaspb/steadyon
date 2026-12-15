@@ -1,8 +1,9 @@
 // Placeholder until the dashboard design is ready.
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Button } from "@/components/button";
 import { Text } from "@/components/text";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 
@@ -14,6 +15,13 @@ export default function Dashboard() {
       <Stack.Screen options={{ headerShown: false }} />
       <Text variant="heading">Dashboard</Text>
       <Text tone="text-muted">Coming next: your spend this month.</Text>
+      {__DEV__ ? (
+        <Button
+          variant="secondary"
+          title="Try onboarding (development only)"
+          onPress={() => router.push("/apps")}
+        />
+      ) : null}
       <SignOutButton />
     </View>
   );

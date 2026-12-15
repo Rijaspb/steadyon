@@ -41,8 +41,10 @@ function Screens() {
       <Stack.Protected guard={!session} redirectTo={isNew ? "(onboarding)/apps" : "dashboard"}>
         <Stack.Screen name="(auth)/welcome" />
       </Stack.Protected>
-      <Stack.Protected guard={isNew} redirectTo="(auth)/welcome">
+      {/* In development, any signed-in user can open onboarding to try it. */}
+      <Stack.Protected guard={isNew || (__DEV__ && isReturning)} redirectTo="(auth)/welcome">
         <Stack.Screen name="(onboarding)/apps" />
+        <Stack.Screen name="(onboarding)/pick-apps" />
         <Stack.Screen name="(onboarding)/spend" />
       </Stack.Protected>
       <Stack.Protected guard={isReturning} redirectTo="(auth)/welcome">

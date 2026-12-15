@@ -45,3 +45,6 @@ example
 # env files (never commit)
 .env
 .env.*
+
+# Screen Time extension sources, rewritten by react-native-device-activity on each config run
+/targets

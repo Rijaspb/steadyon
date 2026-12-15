@@ -22,9 +22,24 @@ create table public.orders (
   amount_pence integer not null check (amount_pence > 0),
   ordered_at timestamptz not null default now(),
   source text not null default 'manual'
-    check (source in ('manual', 'screenshot'))
+    check (source in ('manual', 'screenshot')),
+  category text not null default 'takeaway'
+    check (category in ('takeaway', 'shopping', 'other'))
 );
 create index on public.orders (user_id, ordered_at desc);
+
+-- This month's totals per category (UK time), for the signed-in user only
+create function public.month_totals()
+returns table (category text, total_pence bigint, order_count bigint)
+language sql stable security invoker
+as $$
+  select category, sum(amount_pence), count(*)
+  from public.orders
+  where user_id = auth.uid()
+    and ordered_at >= date_trunc('month', now() at time zone 'Europe/London')
+                      at time zone 'Europe/London'
+  group by category;
+$$;
 
 -- Subscriptions: who has paid. Only the backend writes here.
 create table public.subscriptions (
@@ -78,6 +93,10 @@ grant select on public.subscriptions to authenticated;
 
 -- The trigger function is not for anyone to call directly.
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
+-- Only signed-in users may ask for their totals.
+revoke execute on function public.month_totals() from public, anon;
+grant execute on function public.month_totals() to authenticated;
 
 -- Anyone who signed in before these tables existed still gets a profile.
 insert into public.profiles (id)
