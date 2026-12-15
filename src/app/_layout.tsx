@@ -38,7 +38,7 @@ function Screens() {
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       {/* When a group locks (sign-in or sign-out), `redirectTo` moves the user on. */}
-      <Stack.Protected guard={!session} redirectTo={isNew ? "(onboarding)/apps" : "dashboard"}>
+      <Stack.Protected guard={!session} redirectTo={isNew ? "(onboarding)/apps" : "(tabs)"}>
         <Stack.Screen name="(auth)/welcome" />
       </Stack.Protected>
       {/* In development, any signed-in user can open onboarding to try it. */}
@@ -51,8 +51,10 @@ function Screens() {
         <Stack.Screen name="(onboarding)/nudge" />
         <Stack.Screen name="paywall" />
       </Stack.Protected>
-      <Stack.Protected guard={isReturning} redirectTo="(auth)/welcome">
-        <Stack.Screen name="dashboard" />
+      {/* In development, "Start free trial" lets any signed-in user in. Before release this must
+          become the real "payment succeeded" step (see AGENTS.md). */}
+      <Stack.Protected guard={isReturning || (__DEV__ && session !== null)} redirectTo="(auth)/welcome">
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack.Protected>
       {/* Component preview, not part of the released app. */}
       <Stack.Protected guard={__DEV__}>

@@ -30,6 +30,8 @@ Nothing is built yet beyond a basic setup. v1 includes everything below.
    - Add your spending: shows how many apps were picked, then asks "What do you spend on?" (chips: takeaway, shopping, games; at least one). Each ticked chip gets a card with what you usually spend a month and what to be nudged at, in whole pounds. The categories come from the user, not from the picker. This replaces the old "rough monthly spend" and "monthly limit" steps.
    - Add what you spend in seconds (how to add an order: screenshot, or type it in).
    - How the nudge works (a picture of the shield, built from the user's own ticked categories and amounts; real Apple shields only allow an icon, a title, one short line, two buttons and colours). "How we count it" is the name of the add-what-you-spend page. After it comes the paywall, which has no dash and must always show Sign out, Restore purchases and Delete my account. The paywall ("You're all set") is UI only for now: it shows the ticked categories with "nudge at £X" and "N apps picked" (never app names), the trial end date, and Yearly (default, Save 48%) and Monthly cards. Prices and trial length live in `features/paywall/offer.ts`; later they must come from the App Store through RevenueCat. Sign out works; every other action shows "Coming soon".
+- **DEVELOPMENT ONLY:** "Start free trial" goes to Home (`paywall.tsx`, `startTrial`), and `_layout.tsx` lets any signed-in user into `(tabs)` when `__DEV__`. **Both must be replaced by the real "payment succeeded" step before release, so nobody can skip the paywall.** In production the button shows "Coming soon" and only returning users reach Home.
+- Home (`(tabs)/home.tsx`) uses a floating bar (`components/floating-bar.tsx`), the saved categories and nudge amounts (spent is £0 until orders exist), and says "nudge", never "limit". "Nudge reached" uses the amber colours (`amber`, `amber-text`). The progress ring is plain views (`components/ring.tsx`, no drawing library). The "Show sample data" switch is `__DEV__` only.
 3. **Paywall** after onboarding: 7-day free trial, then **£3.99/month** or **£24.99/year**. Highlight the yearly plan as the default choice: "£24.99/year, just £2.08/month, save 48%". Uses RevenueCat.
 4. **Dashboard**: total spent this month, progress bar against the limit, "Log an order" button, list of recent orders.
 5. **Settings**: change limit, change apps, manage subscription, privacy policy, sign out, **delete my account** (Apple requires this).
@@ -252,7 +254,7 @@ src/
     (auth)/welcome.tsx
     (onboarding)/...
     paywall.tsx
-    (tabs)/index.tsx      # dashboard
+    (tabs)/home.tsx       # Home (the root index.tsx only redirects)
     (tabs)/settings.tsx
     log-order.tsx         # sheet: type an order
     scan/confirm.tsx      # screenshot confirm screen

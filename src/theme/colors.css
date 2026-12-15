@@ -28,4 +28,7 @@
   --color-danger-border: #e5583e;
   --color-warning-bg: #fdf0d8;
   --color-over-bg: #fde4df;
+  /* "Nudge reached": the bar, and the text on a pale card */
+  --color-amber: #f4a93d;
+  --color-amber-text: #8a5300;
 }

@@ -7,4 +7,5 @@ export type Tone =
   | "surface"
   | "border"
   | "success"
-  | "danger";
+  | "danger"
+  | "amber-text";

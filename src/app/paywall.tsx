@@ -19,6 +19,10 @@ import { loadSpending } from "@/features/spending/store";
 
 const comingSoon = () => Alert.alert("Coming soon", "This isn’t ready yet.");
 
+// DEVELOPMENT ONLY: skips the purchase so Home can be tried. Must be replaced by the real
+// "payment succeeded" step before release, or anyone could skip the paywall (AGENTS.md).
+const startTrial = () => (__DEV__ ? router.replace("/home") : comingSoon());
+
 export default function Paywall() {
   const insets = useSafeAreaInsets();
   const [planId, setPlanId] = useState(defaultPlan);
@@ -84,7 +88,7 @@ export default function Paywall() {
       </ScrollView>
 
       <View className="gap-3 pt-3">
-        <Button title="Start free trial" onPress={comingSoon} />
+        <Button title="Start free trial" onPress={startTrial} />
         <Text variant="caption" tone="text-muted" className="text-center">
           {smallPrint(plan)}
         </Text>

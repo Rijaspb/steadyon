@@ -13,6 +13,7 @@ const toneClass: Record<Tone, string> = {
   border: "text-border",
   success: "text-success",
   danger: "text-danger",
+  "amber-text": "text-amber-text",
 };
 
 /**

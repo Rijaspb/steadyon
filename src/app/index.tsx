@@ -6,5 +6,5 @@ import { useSession } from "@/features/auth/session";
 export default function Index() {
   const { session } = useSession();
   if (!session) return <Redirect href="/welcome" />;
-  return <Redirect href={isNewUser(session) ? "/apps" : "/dashboard"} />;
+  return <Redirect href={isNewUser(session) ? "/apps" : "/home"} />;
 }
