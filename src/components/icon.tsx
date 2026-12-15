@@ -20,6 +20,7 @@ const icons = {
   lock: { ios: "lock", web: "lock" },
   back: { ios: "chevron.left", web: "chevron_left" },
   food: { ios: "fork.knife", web: "restaurant" },
+  games: { ios: "gamecontroller", web: "sports_esports" },
   pub: { ios: "wineglass", web: "local_bar" },
   settings: { ios: "gearshape", web: "settings" },
   trash: { ios: "trash", web: "delete" },

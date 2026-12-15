@@ -3,6 +3,9 @@ export type Picked = { apps: number; categories: number; websites: number };
 
 export const nothingPicked: Picked = { apps: 0, categories: 0, websites: 0 };
 
+/** Everything picked, counted as one each. */
+export const pickedTotal = (picked: Picked) => picked.apps + picked.categories + picked.websites;
+
 const words = [
   ["apps", "app", "apps"],
   ["categories", "category", "categories"],

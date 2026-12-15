@@ -6,6 +6,7 @@ import { Button } from "@/components/button";
 import { Icon, type IconName } from "@/components/icon";
 import { StepHeader } from "@/components/step-header";
 import { Text } from "@/components/text";
+import { step, totalSteps } from "@/features/onboarding/steps";
 import { smoothCorners } from "@/theme/shape";
 
 const TILE = 108;
@@ -27,7 +28,7 @@ export default function Apps() {
       style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 24) }}
     >
       <Stack.Screen options={{ headerShown: false }} />
-      <StepHeader step={1} />
+      <StepHeader step={step.apps} total={totalSteps} />
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="gap-3 pt-8">

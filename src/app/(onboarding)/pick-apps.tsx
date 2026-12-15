@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { StepHeader } from "@/components/step-header";
 import { Text } from "@/components/text";
-import { pickedLabel } from "@/features/apps/picked";
+import { pickedLabel, pickedTotal } from "@/features/apps/picked";
+import { setPickedCount } from "@/features/apps/picked-count";
 import { SampleAppList } from "@/features/apps/sample-app-list";
 import {
   allowScreenTime,
@@ -15,6 +16,7 @@ import {
   savedSelection,
   screenTimeAvailable,
 } from "@/features/apps/screen-time";
+import { step, totalSteps } from "@/features/onboarding/steps";
 import { smoothCorners } from "@/theme/shape";
 
 type Access = "asking" | "allowed" | "refused" | "unavailable";
@@ -38,7 +40,10 @@ export default function PickApps() {
   const toggle = (app: string) =>
     setSample((apps) => (apps.includes(app) ? apps.filter((a) => a !== app) : [...apps, app]));
 
-  const next = () => router.push("/spend");
+  const next = () => {
+    setPickedCount(showSample ? sample.length : pickedTotal(picked));
+    router.push("/spending");
+  };
 
   return (
     // The search box is near the bottom, so the screen shrinks to stay above the keyboard.
@@ -48,7 +53,7 @@ export default function PickApps() {
         style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 24) }}
       >
         <Stack.Screen options={{ headerShown: false }} />
-        <StepHeader step={1} onBack={() => router.back()} />
+        <StepHeader step={step.pickApps} total={totalSteps} onBack={() => router.back()} />
 
         <View className="flex-1">
           <View className="gap-3 pt-8">
