@@ -21,18 +21,26 @@
   --font-figtree-extrabold: "Figtree_800ExtraBold";
 
   --text-*: initial;
+  /*
+   * Line heights must be ratios (points / font size). On iPhone, NativeWind
+   * multiplies them by the font size, so a value in px comes out far too tall.
+   */
   --text-display: 44px;
-  --text-display--line-height: 44px;
+  --text-display--line-height: 1; /* 44pt */
+  --text-hero: 34px;
+  --text-hero--line-height: 1.1764706; /* 40pt */
+  --text-logo: 36px;
+  --text-logo--line-height: 1.1111111; /* 40pt */
   --text-heading: 28px;
-  --text-heading--line-height: 34px;
+  --text-heading--line-height: 1.2142857; /* 34pt */
   --text-title: 18px;
-  --text-title--line-height: 24px;
+  --text-title--line-height: 1.3333333; /* 24pt */
   --text-button: 17px;
-  --text-button--line-height: 22px;
+  --text-button--line-height: 1.2941176; /* 22pt */
   --text-body: 16px;
-  --text-body--line-height: 24px;
+  --text-body--line-height: 1.5; /* 24pt */
   --text-caption: 14px;
-  --text-caption--line-height: 20px;
+  --text-caption--line-height: 1.4285714; /* 20pt */
 
   --radius-*: initial;
   --radius-field: 14px;

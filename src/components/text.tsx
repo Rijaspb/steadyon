@@ -4,6 +4,10 @@ import type { Tone } from "@/theme/tones";
 
 const variants = {
   display: "font-figtree-extrabold text-display",
+  /** Big screen headlines, e.g. the welcome slides. */
+  hero: "font-figtree-extrabold text-hero tracking-tight",
+  /** The "steady on" wordmark. */
+  logo: "font-figtree-extrabold text-logo tracking-tight",
   heading: "font-figtree-bold text-heading",
   title: "font-figtree-bold text-title",
   button: "font-figtree-bold text-button",
