@@ -27,7 +27,7 @@ Nothing is built yet beyond a basic setup. v1 includes everything below.
 1. **Sign in** with Apple or Google only. No email and password.
 2. **Onboarding** (one question per screen; newly created accounts only, returning users go to the dashboard, see `features/auth/is-new-user.ts`):
    - Which apps tempt you (Apple's app picker).
-   - Add your spending: per category (takeaway, shopping, games), what you usually spend a month and what to be nudged at, in whole pounds. This replaces the old "rough monthly spend" and "monthly limit" steps.
+   - Add your spending: shows how many apps were picked, then asks "What do you spend on?" (chips: takeaway, shopping, games; at least one). Each ticked chip gets a card with what you usually spend a month and what to be nudged at, in whole pounds. The categories come from the user, not from the picker. This replaces the old "rough monthly spend" and "monthly limit" steps.
    - How the nudge works (preview of the shield).
 3. **Paywall** after onboarding: 7-day free trial, then **£3.99/month** or **£24.99/year**. Highlight the yearly plan as the default choice: "£24.99/year, just £2.08/month, save 48%". Uses RevenueCat.
 4. **Dashboard**: total spent this month, progress bar against the limit, "Log an order" button, list of recent orders.
@@ -140,7 +140,7 @@ Add unit tests for the matching code with real-looking sample text (Monzo, Starl
 - `orders` columns: `id`, `user_id`, `merchant`, `amount_pence`, `ordered_at`, `source` (`'manual'` or `'screenshot'`), `category` (`'takeaway'`, `'shopping'` or `'other'`).
 - Monthly totals come from `supabase.rpc('month_totals')`, never by adding up on the server. Months use UK time.
 - Categories in code are `takeaway`, `shopping`, `games` (`features/categories.ts`), plus `other` for orders. When Supabase is connected, the `orders.category` check constraint (and `month_totals()` users) must allow `'games'`: write that as new SQL then.
-- The spending from "Add your spending" stays on the phone, in the App Group, as `steadyon-spending` (`{ apps: { usualPounds, nudgeAtPounds, appCount } }` for now; keyed by category, e.g. `takeaway`, once apps are picked per category), always through `features/spending/store.ts`, so it can move to Supabase later.
+- The spending from "Add your spending" stays on the phone, in the App Group, as `steadyon-spending` (`{ takeaway: { usualPounds, nudgeAtPounds }, … }`, only the ticked categories), always through `features/spending/store.ts`, so it can move to Supabase later.
 - After any order is saved, edited or deleted, the app gets new totals and rewrites the shield text in the App Group, e.g. "£86 on takeaways and £40 on shopping in December. Still ordering?". Leave out a category with £0.
 
 ### Database (Supabase SQL)

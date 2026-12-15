@@ -1,8 +1,13 @@
 # 10 — Categories, one picker each, and "Add your spending"
 
-**Only part of this was kept (15 December 2026).** After testing, you asked to go back to the last commit and keep just the "Add your spending" page. The category tiles, per-category pickers and real dashes were undone. They are saved in `git stash` ("categories flow and spending page"), so they can come back. The spending page shows one card, "Your apps", with the number of apps picked on the previous page (no sample cards, same in development and production). Nothing picked, no card.
+**Changed after testing (15 December 2026).** You asked to go back to the last commit and keep only the "Add your spending" page, then decided the categories come from the user, not from the picker. So:
 
-UI only. No Supabase, no shield, no paywall. Plan 09 (orders, dashboard) stays on hold.
+- The category tiles, per-category pickers and per-category dashes were undone. They are saved in `git stash` ("categories flow and spending page") and are **not** coming back: one picker stays.
+- "Add your spending" shows the number of apps picked ("N apps picked", or "No apps picked yet"), then asks "What do you spend on?" with three chips (Takeaways, Shopping, Games & in-app; at least one). Each ticked chip gets a card, in that order, with "Usually spend a month" and "Nudge me at" (75% suggestion), the soft note and the monthly total. Unticking removes the card and keeps its numbers in memory.
+- Saved per ticked category as `{ usualPounds, nudgeAtPounds }`; the app count is no longer saved per category.
+- Dashes: one per page (apps, pick apps, add your spending, how the nudge works), four in all.
+
+The rest of this file is the original plan, kept for the record.
 
 ## Goal
 

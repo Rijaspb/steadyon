@@ -1,10 +1,9 @@
-import type { SpendingKey } from "@/features/categories";
+import type { CategoryId } from "@/features/categories";
 
 export type CategorySpending = {
   usualPounds: number;
   nudgeAtPounds: number;
-  appCount: number;
 };
 
-/** Only categories that have apps are here. */
-export type Spending = Partial<Record<SpendingKey, CategorySpending>>;
+/** Only the categories the user ticked are here. */
+export type Spending = Partial<Record<CategoryId, CategorySpending>>;

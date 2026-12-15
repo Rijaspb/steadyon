@@ -5,58 +5,70 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
+import { Chip } from "@/components/chip";
+import { Icon } from "@/components/icon";
 import { SpendCard } from "@/components/spend-card";
 import { StepHeader } from "@/components/step-header";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
-import { categoryById, type SpendingKey } from "@/features/categories";
-import { cleanPounds, formatPounds, suggestNudge, toPounds } from "@/features/spending/amounts";
 import { getPickedCount } from "@/features/apps/picked-count";
-import { getDraft, setDraft, type Draft } from "@/features/spending/draft";
+import { categories, type CategoryId } from "@/features/categories";
 import { step, totalSteps } from "@/features/onboarding/steps";
+import { cleanPounds, formatPounds, suggestNudge, toPounds } from "@/features/spending/amounts";
+import { getDraft, getTicked, setDraft, setTicked, type Draft } from "@/features/spending/draft";
 import { loadSpending, saveSpending } from "@/features/spending/store";
 import type { Spending } from "@/features/spending/types";
+import { smoothCorners } from "@/theme/shape";
 
 const empty: Draft = { usual: "", nudge: "" };
 const suggested = (usualPounds: number) => (usualPounds > 0 ? String(suggestNudge(usualPounds)) : "");
 
 export default function SpendingPage() {
   const insets = useSafeAreaInsets();
-  // One card for the apps picked on the previous page. Nothing picked, no card.
-  const count = getPickedCount();
-  const cards: { id: SpendingKey; appCount: number }[] = count > 0 ? [{ id: "apps", appCount: count }] : [];
-  const [drafts, setDrafts] = useState<Partial<Record<SpendingKey, Draft>>>(() =>
-    Object.fromEntries(cards.map((c) => [c.id, getDraft(c.id)])),
+  const apps = getPickedCount();
+  const [ticked, setTickedNow] = useState<CategoryId[]>(getTicked);
+  const [drafts, setDrafts] = useState<Partial<Record<CategoryId, Draft>>>(() =>
+    Object.fromEntries(categories.map((c) => [c.id, getDraft(c.id)])),
   );
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   const cardsTop = useRef(0);
-  const cardTops = useRef<Partial<Record<SpendingKey, number>>>({});
+  const cardTops = useRef<Partial<Record<CategoryId, number>>>({});
 
-  // Fill in what was saved before, for any card still empty.
+  // Fill in what was saved before, if nothing has been ticked yet.
   useEffect(() => {
     loadSpending().then((saved) => {
+      const ids = categories.map((c) => c.id).filter((id) => saved[id]);
+      if (ids.length === 0 || getTicked().length > 0) return;
       setDrafts((now) => {
         const next = { ...now };
-        for (const [id, values] of Object.entries(saved) as [SpendingKey, NonNullable<Spending[SpendingKey]>][]) {
-          const draft = next[id];
-          if (draft && draft.usual === "" && draft.nudge === "") {
+        for (const id of ids) {
+          const values = saved[id];
+          if (values) {
             next[id] = { usual: String(values.usualPounds), nudge: String(values.nudgeAtPounds) };
             setDraft(id, next[id]);
           }
         }
         return next;
       });
+      setTicked(ids);
+      setTickedNow(ids);
     });
   }, []);
 
-  const update = (id: SpendingKey, draft: Draft) => {
+  const toggle = (id: CategoryId) => {
+    const next = ticked.includes(id) ? ticked.filter((c) => c !== id) : [...ticked, id];
+    setTicked(next);
+    setTickedNow(next);
+  };
+
+  const update = (id: CategoryId, draft: Draft) => {
     setDraft(id, draft);
     setDrafts({ ...drafts, [id]: draft });
   };
 
-  const onUsual = (id: SpendingKey, text: string) => {
+  const onUsual = (id: CategoryId, text: string) => {
     const draft = drafts[id] ?? empty;
     const usual = cleanPounds(text);
     // Keep following the suggestion until the user types their own "Nudge me at".
@@ -64,26 +76,28 @@ export default function SpendingPage() {
     update(id, { usual, nudge: following ? suggested(toPounds(usual)) : draft.nudge });
   };
 
-  const onNudge = (id: SpendingKey, text: string) =>
+  const onNudge = (id: CategoryId, text: string) =>
     update(id, { ...(drafts[id] ?? empty), nudge: cleanPounds(text) });
 
-  const scrollTo = (id: SpendingKey) =>
-    scroll.current?.scrollTo({ y: Math.max(0, cardsTop.current + (cardTops.current[id] ?? 0) - 16), animated: true });
+  const scrollTo = (id: CategoryId) =>
+    scroll.current?.scrollTo({
+      y: Math.max(0, cardsTop.current + (cardTops.current[id] ?? 0) - 16),
+      animated: true,
+    });
 
-  const amounts = cards.map((card) => {
-    const draft = drafts[card.id] ?? empty;
-    return { ...card, draft, usual: toPounds(draft.usual), nudge: toPounds(draft.nudge) };
-  });
-  const valid = amounts.every((a) => a.usual > 0 && a.nudge > 0);
-  const total = amounts.reduce((sum, a) => sum + a.usual, 0);
+  // One card per ticked chip, always in the same order as the chips.
+  const cards = categories
+    .filter((c) => ticked.includes(c.id))
+    .map((c) => {
+      const draft = drafts[c.id] ?? empty;
+      return { ...c, draft, usual: toPounds(draft.usual), nudge: toPounds(draft.nudge) };
+    });
+  const valid = cards.length > 0 && cards.every((c) => c.usual > 0 && c.nudge > 0);
+  const total = cards.reduce((sum, c) => sum + c.usual, 0);
 
   const next = () => {
-    if (amounts.length === 0) return router.push("/nudge");
     const spending: Spending = Object.fromEntries(
-      amounts.map((a) => [
-        a.id,
-        { usualPounds: a.usual, nudgeAtPounds: a.nudge, appCount: a.appCount },
-      ]),
+      cards.map((c) => [c.id, { usualPounds: c.usual, nudgeAtPounds: c.nudge }]),
     );
     setSaving(true);
     setFailed(false);
@@ -109,7 +123,7 @@ export default function SpendingPage() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <View className="gap-3 pt-8 pb-6">
+          <View className="gap-3 pt-8 pb-4">
             <Text variant="hero" accessibilityRole="header">
               Add your spending
             </Text>
@@ -118,81 +132,97 @@ export default function SpendingPage() {
             </Text>
           </View>
 
+          <View className="flex-row items-center gap-2 pb-4" accessibilityLiveRegion="polite">
+            <Icon name="grid" tone={apps > 0 ? "secondary" : "text-muted"} size={18} />
+            <Text variant="tag" tone={apps > 0 ? "secondary" : "text-muted"}>
+              {apps > 0 ? `${apps} ${apps === 1 ? "app" : "apps"} picked` : "No apps picked yet"}
+            </Text>
+          </View>
+
+          <View className="gap-3 rounded-panel bg-background p-4" style={smoothCorners}>
+            <Text variant="title">What do you spend on?</Text>
+            <View className="flex-row flex-wrap gap-2">
+              {categories.map((category) => (
+                <Chip
+                  key={category.id}
+                  title={category.name}
+                  icon={category.icon}
+                  selected={ticked.includes(category.id)}
+                  onPress={() => toggle(category.id)}
+                />
+              ))}
+            </View>
+            {ticked.length === 0 ? (
+              <Text variant="caption" tone="text-muted">
+                Pick at least one.
+              </Text>
+            ) : null}
+          </View>
+
           <View
-            className="gap-3"
+            className="gap-3 pt-3"
             onLayout={(event) => {
               cardsTop.current = event.nativeEvent.layout.y;
             }}
           >
-            {amounts.length === 0 ? (
-              <Text tone="text-muted">You haven’t picked any apps yet, so there is nothing to add.</Text>
-            ) : null}
-
-            {amounts.map(({ id, appCount, draft, usual, nudge }) => {
-              const { name, icon } = categoryById(id);
-              return (
-                <View
-                  key={id}
-                  onLayout={(event) => {
-                    cardTops.current[id] = event.nativeEvent.layout.y;
-                  }}
-                >
-                  <SpendCard
-                    icon={icon}
-                    title={name}
-                    subtitle={`${appCount} ${appCount === 1 ? "app" : "apps"}`}
-                  >
-                    <View className="flex-row gap-3">
-                      <View className="flex-1 gap-2">
-                        <Text variant="caption" tone="text-muted">
-                          Usually spend a month
-                        </Text>
-                        <TextField
-                          pill
-                          bold
-                          prefix="£"
-                          label={`${name}: usually spend a month, in pounds`}
-                          placeholder="0"
-                          keyboardType="number-pad"
-                          inputMode="numeric"
-                          selectTextOnFocus
-                          value={draft.usual}
-                          onChangeText={(text) => onUsual(id, text)}
-                          onFocus={() => scrollTo(id)}
-                          error={draft.usual !== "" && usual === 0 ? "Enter more than £0" : undefined}
-                        />
-                      </View>
-                      <View className="flex-1 gap-2">
-                        <Text variant="caption" tone="text-muted">
-                          Nudge me at
-                        </Text>
-                        <TextField
-                          pill
-                          bold
-                          icon="bell"
-                          iconTone="secondary"
-                          prefix="£"
-                          label={`${name}: nudge me at, in pounds`}
-                          placeholder="0"
-                          keyboardType="number-pad"
-                          inputMode="numeric"
-                          selectTextOnFocus
-                          value={draft.nudge}
-                          onChangeText={(text) => onNudge(id, text)}
-                          onFocus={() => scrollTo(id)}
-                          error={draft.nudge !== "" && nudge === 0 ? "Enter more than £0" : undefined}
-                        />
-                      </View>
-                    </View>
-                    {usual > 0 && nudge > usual ? (
-                      <Text variant="caption" tone="text-muted" accessibilityLiveRegion="polite">
-                        That’s higher than you usually spend, so you may not get nudged. You can keep it.
+            {cards.map(({ id, name, icon, draft, usual, nudge }) => (
+              <View
+                key={id}
+                onLayout={(event) => {
+                  cardTops.current[id] = event.nativeEvent.layout.y;
+                }}
+              >
+                <SpendCard icon={icon} title={name} subtitle="Category">
+                  <View className="flex-row gap-3">
+                    <View className="flex-1 gap-2">
+                      <Text variant="caption" tone="text-muted">
+                        Usually spend a month
                       </Text>
-                    ) : null}
-                  </SpendCard>
-                </View>
-              );
-            })}
+                      <TextField
+                        pill
+                        bold
+                        prefix="£"
+                        label={`${name}: usually spend a month, in pounds`}
+                        placeholder="0"
+                        keyboardType="number-pad"
+                        inputMode="numeric"
+                        selectTextOnFocus
+                        value={draft.usual}
+                        onChangeText={(text) => onUsual(id, text)}
+                        onFocus={() => scrollTo(id)}
+                        error={draft.usual !== "" && usual === 0 ? "Enter more than £0" : undefined}
+                      />
+                    </View>
+                    <View className="flex-1 gap-2">
+                      <Text variant="caption" tone="text-muted">
+                        Nudge me at
+                      </Text>
+                      <TextField
+                        pill
+                        bold
+                        icon="bell"
+                        iconTone="secondary"
+                        prefix="£"
+                        label={`${name}: nudge me at, in pounds`}
+                        placeholder="0"
+                        keyboardType="number-pad"
+                        inputMode="numeric"
+                        selectTextOnFocus
+                        value={draft.nudge}
+                        onChangeText={(text) => onNudge(id, text)}
+                        onFocus={() => scrollTo(id)}
+                        error={draft.nudge !== "" && nudge === 0 ? "Enter more than £0" : undefined}
+                      />
+                    </View>
+                  </View>
+                  {usual > 0 && nudge > usual ? (
+                    <Text variant="caption" tone="text-muted" accessibilityLiveRegion="polite">
+                      That’s higher than you usually spend, so you may not get nudged. You can keep it.
+                    </Text>
+                  ) : null}
+                </SpendCard>
+              </View>
+            ))}
           </View>
         </ScrollView>
 
@@ -200,18 +230,12 @@ export default function SpendingPage() {
           {failed ? (
             <Alert tone="error" message="We couldn’t save that. Please try again." onClose={() => setFailed(false)} />
           ) : null}
-          {amounts.length > 0 ? (
+          {cards.length > 0 ? (
             <Text variant="tag" tone="secondary" className="text-center" accessibilityLiveRegion="polite">
               {formatPounds(total)} a month in total
             </Text>
           ) : null}
-          <Button
-            title="Continue"
-            iconAfter="arrow"
-            disabled={!valid}
-            loading={saving}
-            onPress={next}
-          />
+          <Button title="Continue" iconAfter="arrow" disabled={!valid} loading={saving} onPress={next} />
         </View>
       </View>
     </KeyboardAvoidingView>
