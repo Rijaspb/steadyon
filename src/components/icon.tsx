@@ -18,6 +18,8 @@ const icons = {
   coffee: { ios: "cup.and.saucer", web: "local_cafe" },
   beer: { ios: "mug", web: "sports_bar" },
   lock: { ios: "lock", web: "lock" },
+  pencil: { ios: "pencil", web: "edit" },
+  sliders: { ios: "slider.horizontal.3", web: "tune" },
   bellRing: { ios: "bell.fill", web: "notifications_active" },
   hand: { ios: "hand.raised", web: "back_hand" },
   thumbsUp: { ios: "hand.thumbsup", web: "thumb_up" },

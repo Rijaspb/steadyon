@@ -32,6 +32,7 @@ Supabase, saving orders, the screenshot scan, the real shield, RevenueCat, real 
 4. Checks: `tsc`, lint, iPhone bundle export, browser flow.
 
 ### Step 2: The plus pop-up
+(Built as a native form sheet, route `add-or-change`, one fixed height of 70% so all four rows fit; the browser preview gets a Close button.)
 5. Add the `add-or-change` sheet with the four options and "Coming soon" for each; the bar's plus opens it.
 
 ### Step 3: Settings

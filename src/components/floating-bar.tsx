@@ -1,5 +1,6 @@
+import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "./icon";
@@ -44,8 +45,7 @@ export function FloatingBar({ state, navigateToTab }: BottomTabBarProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Add or change"
-          // Step 2 opens the pop-up here.
-          onPress={() => Alert.alert("Coming soon", "This isn’t ready yet.")}
+          onPress={() => router.push("/add-or-change")}
           className="size-16 items-center justify-center rounded-full bg-primary active:opacity-80"
         >
           <Icon name="plus" size={30} />

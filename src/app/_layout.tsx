@@ -55,6 +55,16 @@ function Screens() {
           become the real "payment succeeded" step (see AGENTS.md). */}
       <Stack.Protected guard={isReturning || (__DEV__ && session !== null)} redirectTo="(auth)/welcome">
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="add-or-change"
+          options={{
+            headerShown: false,
+            presentation: "formSheet",
+            sheetAllowedDetents: [0.7],
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 28,
+          }}
+        />
       </Stack.Protected>
       {/* Component preview, not part of the released app. */}
       <Stack.Protected guard={__DEV__}>
