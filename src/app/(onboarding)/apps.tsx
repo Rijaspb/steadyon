@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { Icon, type IconName } from "@/components/icon";
+import { Note } from "@/components/note";
 import { StepHeader } from "@/components/step-header";
 import { Text } from "@/components/text";
 import { step, totalSteps } from "@/features/onboarding/steps";
@@ -64,12 +65,9 @@ export default function Apps() {
           ))}
         </View>
 
-        <View className="flex-row items-center gap-3 px-1 py-4">
-          <Icon name="lock" tone="secondary" />
-          <Text variant="caption" tone="text-muted" className="shrink">
-            You pick in Apple’s own list. We can’t see inside your apps.
-          </Text>
-        </View>
+        <Note icon="lock" className="py-4">
+          You pick in Apple’s own list. We can’t see inside your apps.
+        </Note>
       </ScrollView>
 
       <Button title="Choose apps" iconAfter="arrow" onPress={() => router.push("/privacy")} />

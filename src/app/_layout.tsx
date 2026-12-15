@@ -49,6 +49,7 @@ function Screens() {
         <Stack.Screen name="(onboarding)/spending" />
         <Stack.Screen name="(onboarding)/add-order" />
         <Stack.Screen name="(onboarding)/nudge" />
+        <Stack.Screen name="paywall" />
       </Stack.Protected>
       <Stack.Protected guard={isReturning} redirectTo="(auth)/welcome">
         <Stack.Screen name="dashboard" />

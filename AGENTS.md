@@ -29,7 +29,7 @@ Nothing is built yet beyond a basic setup. v1 includes everything below.
    - Which apps tempt you (what the app is for), then "Private by design" (what stays on the phone; "Read our privacy policy" is a placeholder until the policy exists), then Apple's app picker.
    - Add your spending: shows how many apps were picked, then asks "What do you spend on?" (chips: takeaway, shopping, games; at least one). Each ticked chip gets a card with what you usually spend a month and what to be nudged at, in whole pounds. The categories come from the user, not from the picker. This replaces the old "rough monthly spend" and "monthly limit" steps.
    - Add what you spend in seconds (how to add an order: screenshot, or type it in).
-   - How the nudge works (preview of the shield).
+   - How the nudge works (a picture of the shield, built from the user's own ticked categories and amounts; real Apple shields only allow an icon, a title, one short line, two buttons and colours). "How we count it" is the name of the add-what-you-spend page. After it comes the paywall, which has no dash and must always show Sign out, Restore purchases and Delete my account.
 3. **Paywall** after onboarding: 7-day free trial, then **£3.99/month** or **£24.99/year**. Highlight the yearly plan as the default choice: "£24.99/year, just £2.08/month, save 48%". Uses RevenueCat.
 4. **Dashboard**: total spent this month, progress bar against the limit, "Log an order" button, list of recent orders.
 5. **Settings**: change limit, change apps, manage subscription, privacy policy, sign out, **delete my account** (Apple requires this).

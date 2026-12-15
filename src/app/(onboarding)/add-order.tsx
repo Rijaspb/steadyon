@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
-import { Icon } from "@/components/icon";
+import { Note } from "@/components/note";
 import { NumberRow } from "@/components/number-row";
 import { OrderIllustration } from "@/components/order-illustration";
 import { StepHeader } from "@/components/step-header";
@@ -40,12 +40,9 @@ export default function AddOrder() {
           <NumberRow number={3} title="Check the amount and save" />
         </View>
 
-        <View className="flex-row items-center gap-3 px-1 py-6">
-          <Icon name="lock" tone="secondary" />
-          <Text variant="caption" tone="text-muted" className="shrink">
-            Read on your phone. Never saved.
-          </Text>
-        </View>
+        <Note icon="lock" className="py-6">
+          Read on your phone. Never saved.
+        </Note>
       </ScrollView>
 
       <Button title="Continue" iconAfter="arrow" onPress={next} />
