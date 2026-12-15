@@ -1,21 +1,103 @@
-// Placeholder until the paywall plan. It must later always show Restore purchases,
-// Sign out and Delete my account (AGENTS.md).
-import { Stack } from "expo-router";
-import { View } from "react-native";
+// UI only. No purchases yet: every action except Sign out says "Coming soon".
+// It must always show Sign out, Restore purchases and Delete my account (AGENTS.md).
+import { router, Stack } from "expo-router";
+import { useEffect, useState } from "react";
+import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Button } from "@/components/button";
+import { IconButton } from "@/components/icon-button";
+import { PlanCard } from "@/components/plan-card";
+import { SummaryBox } from "@/components/summary-box";
 import { Text } from "@/components/text";
-import { SignOutButton } from "@/features/auth/sign-out-button";
+import { TextLink } from "@/components/text-link";
+import { getPickedCount } from "@/features/apps/picked-count";
+import { signOut } from "@/features/auth/sign-out";
+import { defaultPlan, planById, plans, smallPrint, trialDays, trialEndDate } from "@/features/paywall/offer";
+import { spendingFromDrafts } from "@/features/spending/preview";
+import { loadSpending } from "@/features/spending/store";
+
+const comingSoon = () => Alert.alert("Coming soon", "This isn’t ready yet.");
 
 export default function Paywall() {
   const insets = useSafeAreaInsets();
+  const [planId, setPlanId] = useState(defaultPlan);
+  const [spending, setSpending] = useState(spendingFromDrafts);
+  const plan = planById(planId);
+
+  // After the app was closed, what was typed is gone: use what was saved.
+  useEffect(() => {
+    if (Object.keys(spending).length > 0) return;
+    loadSpending().then((saved) => {
+      if (Object.keys(saved).length > 0) setSpending(saved);
+    });
+  }, [spending]);
+
+  const count = getPickedCount();
+  const appsLabel = count === 0 ? "No apps picked yet" : `${count} ${count === 1 ? "app" : "apps"} picked`;
+
+  const onSignOut = () =>
+    signOut().catch(() => Alert.alert("We couldn’t sign you out", "Please try again."));
 
   return (
-    <View className="flex-1 gap-3 bg-surface px-6" style={{ paddingTop: insets.top + 24 }}>
+    <View
+      className="flex-1 bg-surface px-6"
+      style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 24) }}
+    >
       <Stack.Screen options={{ headerShown: false }} />
-      <Text variant="hero">Paywall coming next</Text>
-      <Text tone="text-muted">Your free trial starts here.</Text>
-      <SignOutButton />
+      <View className="h-11 justify-center">
+        <IconButton icon="back" label="Back" variant="muted" size="sm" onPress={() => router.back()} />
+      </View>
+
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        <View className="gap-6 pt-6 pb-6">
+          <Text variant="hero" accessibilityRole="header">
+            You’re all set
+          </Text>
+
+          <View className="gap-1">
+            <SummaryBox appsLabel={appsLabel} spending={spending} />
+            <View className="items-start">
+              <TextLink strong title="Change your apps any time" onPress={comingSoon} />
+            </View>
+          </View>
+
+          <View className="gap-1">
+            <Text variant="heading">{`${trialDays} days free`}</Text>
+            <Text tone="text-muted">{`Your trial ends on ${trialEndDate()}.`}</Text>
+          </View>
+
+          <View className="gap-3" accessibilityRole="radiogroup">
+            {plans.map((p) => (
+              <PlanCard
+                key={p.id}
+                name={p.name}
+                price={p.price}
+                extra={p.extra}
+                tag={p.tag}
+                selected={p.id === planId}
+                onPress={() => setPlanId(p.id)}
+              />
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+
+      <View className="gap-3 pt-3">
+        <Button title="Start free trial" onPress={comingSoon} />
+        <Text variant="caption" tone="text-muted" className="text-center">
+          {smallPrint(plan)}
+        </Text>
+        <View className="flex-row flex-wrap items-center justify-center gap-x-6">
+          <TextLink title="Restore purchases" onPress={comingSoon} />
+          <TextLink title="Sign out" onPress={onSignOut} />
+          <TextLink title="Delete my account" onPress={comingSoon} />
+        </View>
+        <View className="flex-row items-center justify-center gap-x-6">
+          <TextLink title="Terms" onPress={comingSoon} />
+          <TextLink title="Privacy policy" onPress={comingSoon} />
+        </View>
+      </View>
     </View>
   );
 }
