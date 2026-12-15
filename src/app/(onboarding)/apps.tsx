@@ -72,7 +72,7 @@ export default function Apps() {
         </View>
       </ScrollView>
 
-      <Button title="Choose apps" iconAfter="arrow" onPress={() => router.push("/pick-apps")} />
+      <Button title="Choose apps" iconAfter="arrow" onPress={() => router.push("/privacy")} />
     </View>
   );
 }

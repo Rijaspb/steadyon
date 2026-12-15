@@ -44,8 +44,10 @@ function Screens() {
       {/* In development, any signed-in user can open onboarding to try it. */}
       <Stack.Protected guard={isNew || (__DEV__ && isReturning)} redirectTo="(auth)/welcome">
         <Stack.Screen name="(onboarding)/apps" />
+        <Stack.Screen name="(onboarding)/privacy" />
         <Stack.Screen name="(onboarding)/pick-apps" />
         <Stack.Screen name="(onboarding)/spending" />
+        <Stack.Screen name="(onboarding)/add-order" />
         <Stack.Screen name="(onboarding)/nudge" />
       </Stack.Protected>
       <Stack.Protected guard={isReturning} redirectTo="(auth)/welcome">

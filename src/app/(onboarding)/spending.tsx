@@ -102,7 +102,7 @@ export default function SpendingPage() {
     setSaving(true);
     setFailed(false);
     saveSpending(spending)
-      .then(() => router.push("/nudge"))
+      .then(() => router.push("/add-order"))
       .catch(() => setFailed(true))
       .finally(() => setSaving(false));
   };
