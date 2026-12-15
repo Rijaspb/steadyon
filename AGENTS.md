@@ -23,7 +23,7 @@ Nothing is built yet beyond a basic setup. v1 includes everything below.
 ### Main features
 
 1. **Sign in** with Apple or Google only. No email and password.
-2. **Onboarding** (one question per screen):
+2. **Onboarding** (one question per screen; newly created accounts only, returning users go to the dashboard, see `features/auth/is-new-user.ts`):
    - Which apps tempt you (Apple's app picker).
    - Rough monthly spend (chips: £50, £100, £150, £200+, or a custom number).
    - Monthly limit.
@@ -284,7 +284,7 @@ When the user gives a design image, **match it**: layout, spacing, sizes, icons 
 - Light mode only.
 - Font is Figtree. Show text with `Text` from `src/components/text.tsx`, using its variants and tones.
 - Build screens from `src/components/`. Do not restyle a component from a screen; `className` there is for layout only.
-- Spacing steps: 1 = 4, 2 = 8, 3 = 12, 4 = 16, 6 = 24, 8 = 32. Screen edge padding is 16 (24 on full-bleed photo screens such as welcome). No arbitrary values such as `p-[13px]`.
+- Spacing steps: 1 = 4, 2 = 8, 3 = 12, 4 = 16, 6 = 24, 8 = 32. Screen edge padding is 16 (24 on welcome and onboarding). No arbitrary values such as `p-[13px]`.
 - Text variants include `hero` (34, welcome headlines) and `logo` (36, the "steady on" wordmark).
 - Photos are free Unsplash images bundled in `assets/images/`. Never AI-generated, and never showing a delivery company's logo.
 

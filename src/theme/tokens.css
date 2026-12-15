@@ -45,6 +45,7 @@
   --radius-*: initial;
   --radius-field: 14px;
   --radius-card: 20px;
+  --radius-panel: 28px;
 
   --shadow-*: initial;
   --shadow-soft: 0 4px 14px rgba(11, 11, 26, 0.07);

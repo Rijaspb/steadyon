@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
+import { isNewUser } from "@/features/auth/is-new-user";
 import { SessionProvider, useSession } from "@/features/auth/session";
 import { fonts } from "@/theme/fonts";
 
@@ -30,15 +31,22 @@ function Screens() {
 
   if (!ready) return null;
 
+  const isNew = session !== null && isNewUser(session);
+  const isReturning = session !== null && !isNew;
+
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       {/* When a group locks (sign-in or sign-out), `redirectTo` moves the user on. */}
-      <Stack.Protected guard={!session} redirectTo="(onboarding)/apps">
+      <Stack.Protected guard={!session} redirectTo={isNew ? "(onboarding)/apps" : "dashboard"}>
         <Stack.Screen name="(auth)/welcome" />
       </Stack.Protected>
-      <Stack.Protected guard={session !== null} redirectTo="(auth)/welcome">
+      <Stack.Protected guard={isNew} redirectTo="(auth)/welcome">
         <Stack.Screen name="(onboarding)/apps" />
+        <Stack.Screen name="(onboarding)/spend" />
+      </Stack.Protected>
+      <Stack.Protected guard={isReturning} redirectTo="(auth)/welcome">
+        <Stack.Screen name="dashboard" />
       </Stack.Protected>
       {/* Component preview, not part of the released app. */}
       <Stack.Protected guard={__DEV__}>
