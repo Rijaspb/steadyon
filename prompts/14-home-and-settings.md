@@ -66,7 +66,7 @@ You test on the iPhone:
 
 ## Report (filled in after building)
 
-- What changed:
-- What was checked:
-- What was not checked / user must test:
-- Differences from the plan:
+- What changed: Home (`(tabs)/home.tsx`), floating bar, ring, amber colours, `add-or-change` sheet, Settings (`(tabs)/settings.tsx`, `components/settings-group.tsx`), dev-only paywall jump, AGENTS.md. `dashboard.tsx` removed.
+- What was checked: after each step `tsc`, lint, iPhone bundle export and a headless browser flow; ring at 0/10/25/50/73/90/100%. You tested steps 1 and 2 on the iPhone.
+- What was not checked / user must test: Settings on the iPhone (Sign out returns to welcome; Delete my account shows "Are you sure?" then "Coming soon"; other rows "Coming soon"). Nothing real is deleted or bought.
+- Differences from the plan: Home route is `(tabs)/home` (root `index.tsx` owns `/`); sheet is a fixed 70% height; web preview has a Close button on the sheet.
