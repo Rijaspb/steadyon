@@ -27,6 +27,8 @@ const icons = {
   close: { ios: "xmark", web: "close" },
   chevron: { ios: "chevron.right", web: "chevron_right" },
   arrow: { ios: "arrow.right", web: "arrow_forward" },
+  // Only for "Continue with Apple". Material Symbols has no Apple logo, so none on web.
+  apple: { ios: "apple.logo" },
 } as const satisfies Record<string, Exclude<SymbolViewProps["name"], string>>;
 
 export type IconName = keyof typeof icons;

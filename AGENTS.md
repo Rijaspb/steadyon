@@ -137,7 +137,7 @@ Add unit tests for the matching code with real-looking sample text (Monzo, Starl
 
 ### Database (Supabase SQL)
 
-This is the full database. It is run once in the Supabase SQL Editor. Do not change these tables without asking. If a change is needed, write it as new SQL and tell the user to run it.
+The full database, including permissions, is `supabase/setup.sql`; it is run once in the Supabase SQL Editor. New tables need explicit `grant`s or the app cannot reach them. The tables and policies are: Do not change these tables without asking. If a change is needed, write it as new SQL and tell the user to run it.
 
 ```sql
 -- Profiles: one row per user, made automatically on sign-up
@@ -218,7 +218,7 @@ Notes:
 ### Secrets
 
 - The backend uses the database password and CA certificate from its own `.env`. **Never** put the database password, service-role key or any secret in the app.
-- App env variables must start with `EXPO_PUBLIC_` and are public. Only the Supabase URL, anon key, API URL and Google client IDs go there.
+- App env variables must start with `EXPO_PUBLIC_` and are public. Only the Supabase URL (`EXPO_PUBLIC_SUPABASE_URL`), publishable key (`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) and API URL go there. Google sign-in uses the iOS secure browser sheet with PKCE, so the app holds no Google client IDs.
 
 ## Folder layout
 
@@ -322,7 +322,7 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand. Configure native behaviour in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. Text recognition, Screen Time, Apple sign-in and native Google sign-in need the development build. Don't try Expo Go for these, even if a skill says to try Expo Go first. For everything else, Expo Go or the browser is fine.
+- Expo Go only includes its bundled native modules. Text recognition, Screen Time and Apple sign-in need the development build. Don't try Expo Go for these, even if a skill says to try Expo Go first. For everything else, Expo Go or the browser is fine.
 - If a skill disagrees with this file, **this file wins**.
 - Style with NativeWind v5 class names (`className="bg-background text-text"`). Colour values live only in `src/theme/colors.css`.
 - Prefer Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

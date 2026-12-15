@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { ActivityIndicator, Pressable, View, type PressableProps } from "react-native";
 
 import { smoothCorners } from "@/theme/shape";
@@ -24,6 +25,7 @@ export function Button({
   size = "md",
   icon,
   iconAfter,
+  logo,
   loading = false,
   disabled = false,
   className = "",
@@ -34,6 +36,8 @@ export function Button({
   size?: keyof typeof sizes;
   icon?: IconName;
   iconAfter?: IconName;
+  /** Company logo before the title, for the sign-in buttons only. */
+  logo?: "apple" | "google";
   loading?: boolean;
   disabled?: boolean;
   className?: string;
@@ -58,6 +62,14 @@ export function Button({
       ) : (
         <>
           {icon ? <Icon name={icon} tone={tone} /> : null}
+          {logo === "apple" ? <Icon name="apple" tone={tone} /> : null}
+          {/* Google's logo keeps its own colours, so it is an image, not a toned icon. */}
+          {logo === "google" ? (
+            <Image
+              source={require("@/assets/images/brands/google-g.png")}
+              style={{ width: 20, height: 20 }}
+            />
+          ) : null}
           <Text variant="button" tone={tone} className="shrink text-center">
             {title}
           </Text>

@@ -1,8 +1,9 @@
 import { Image } from "expo-image";
-import { router, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useRef, useState } from "react";
 import {
+  Platform,
   Pressable,
   ScrollView,
   useWindowDimensions,
@@ -16,6 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
+import { signInWithApple } from "@/features/auth/apple";
+import { signInWithGoogle } from "@/features/auth/google";
 import { welcomeSlides, type WelcomeSlide } from "@/features/auth/welcome-slides";
 
 /** Space the buttons, links and safe area need below the slides. */
@@ -53,8 +56,26 @@ export default function Welcome() {
     setIndex(next);
   };
 
-  // Mock sign-in: real Apple/Google sign-in comes in its own plan.
-  const continueToOnboarding = () => router.push("/apps");
+  const [busy, setBusy] = useState<"apple" | "google" | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  // On success the signed-in screens unlock by themselves (see app/_layout.tsx).
+  const signIn = async (provider: "apple" | "google") => {
+    setMessage(null);
+    if (Platform.OS === "web") {
+      setMessage("Sign in works in the iPhone app.");
+      return;
+    }
+    setBusy(provider);
+    try {
+      await (provider === "apple" ? signInWithApple() : signInWithGoogle());
+    } catch (error) {
+      if (__DEV__) console.warn("Sign-in failed:", (error as Error).message);
+      setMessage("We couldn’t sign you in. Please try again.");
+    } finally {
+      setBusy(null);
+    }
+  };
 
   return (
     <View className="flex-1 bg-surface">
@@ -97,8 +118,27 @@ export default function Welcome() {
       </View>
 
       <View className="gap-3 px-6 pt-4" style={{ paddingBottom: insets.bottom + 8 }}>
-        <Button title="Continue with Apple" variant="dark" onPress={continueToOnboarding} />
-        <Button title="Continue with Google" variant="secondary" onPress={continueToOnboarding} />
+        {message ? (
+          <Text variant="caption" tone="danger" className="text-center" accessibilityRole="alert">
+            {message}
+          </Text>
+        ) : null}
+        <Button
+          title="Continue with Apple"
+          variant="dark"
+          logo="apple"
+          loading={busy === "apple"}
+          disabled={busy === "google"}
+          onPress={() => signIn("apple")}
+        />
+        <Button
+          title="Continue with Google"
+          variant="secondary"
+          logo="google"
+          loading={busy === "google"}
+          disabled={busy === "apple"}
+          onPress={() => signIn("google")}
+        />
         {/* Terms and Privacy pages are not written yet; links do nothing for now. */}
         <View className="flex-row justify-center gap-8 pt-1">
           <Pressable accessibilityRole="link" hitSlop={8}>
