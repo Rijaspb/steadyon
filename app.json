@@ -11,7 +11,10 @@
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.getsteadyon.app",
       "usesAppleSignIn": true,
-      "appleTeamId": "HQ7ZMZT222"
+      "appleTeamId": "HQ7ZMZT222",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -50,6 +53,54 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "bundleIdentifier": "com.getsteadyon.app.ShieldConfiguration",
+                  "targetName": "ShieldConfiguration",
+                  "entitlements": {
+                    "com.apple.developer.family-controls": true,
+                    "com.apple.security.application-groups": [
+                      "group.com.getsteadyon.app"
+                    ]
+                  }
+                },
+                {
+                  "bundleIdentifier": "com.getsteadyon.app.ShieldAction",
+                  "targetName": "ShieldAction",
+                  "entitlements": {
+                    "com.apple.developer.family-controls": true,
+                    "com.apple.security.application-groups": [
+                      "group.com.getsteadyon.app"
+                    ]
+                  }
+                },
+                {
+                  "bundleIdentifier": "com.getsteadyon.app.ActivityMonitorExtension",
+                  "targetName": "ActivityMonitorExtension",
+                  "entitlements": {
+                    "com.apple.developer.family-controls": true,
+                    "com.apple.security.application-groups": [
+                      "group.com.getsteadyon.app"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "fd42a0c0-eae9-4f4b-8ac6-d08468624d14"
+      }
     }
   }
 }
