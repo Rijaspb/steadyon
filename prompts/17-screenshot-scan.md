@@ -113,7 +113,7 @@ Test: nothing to do on the iPhone. I show you the test results; you can read the
 
 Rules for the Swift (added when the plan was approved):
 - As small as possible: one Swift file, one module, the two functions, nothing else.
-- The project has no Swift of its own, so it follows the pattern of installed Expo modules that already build in this app: `node_modules/expo-crypto/ios/CryptoModule.swift` and `expo-secure-store/ios/SecureStoreModule.swift` (`Module`, `definition()`, `Name`, `AsyncFunction`, Expo exceptions), and `expo-device/ios/ExpoDevice.podspec` for the podspec.
+- The project has no Swift of its own, so it follows the pattern of installed Expo modules that already build in this app: `node_modules/expo-secure-store/ios/SecureStoreModule.swift` and `expo-device/ios/DeviceModule.swift` (`Module`, `definition()`, `Name`, `AsyncFunction`, Expo exceptions), and `expo-device/ios/ExpoDevice.podspec` for the podspec.
 - The recognised text is never logged, printed or written anywhere. It is only returned to the app.
 - **I show you the Swift code (and the podspec and config) to review before you run any EAS build.** No build until you say the code is fine.
 - When positions come back, they are passed to `TextLine` (`x`, `y`, `height`), measured from the top left.
@@ -187,3 +187,11 @@ Test on the iPhone:
 - What was checked: `npm test` (27 pass), `tsc`, lint; a search found no logging or network call in `features/scan/`.
 - Not checked: how the rules do on text Vision really reads (step 2). The example texts are my own guesses at real screens.
 - Differences from the plan: `lines.ts` is its own file; `merchants.ts` did not need changing. Added: an amount beside or under the shop's name is preferred when there are no total words (AGENTS.md rule), and a label carries to the amount on the next line but not across a column of labels. The test file asks for Node's types itself (`@types/node` is already installed by other packages, not listed directly).
+
+### Step 2 (16 December 2026): picker and reading, written but not yet built
+
+- What changed: `expo-image-picker` added (and its plugin in `app.json`: camera and microphone off); `modules/screenshot-text/` (config, podspec, one Swift file, `index.ts`); `features/scan/ocr.ios.ts` and `ocr.ts`; `app/scan.tsx` (development-only result); the plus pop-up opens the picker (development only for now, hidden on web); old copies are cleared at app start.
+- What was checked: `npm test`, `tsc`, lint, iPhone bundle export, `expo-doctor` 20/20, autolinking lists `ScreenshotTextModule`, the only photo sentence in the app config is ours (no camera or microphone), and a search of the module and scan code found no logging, network or file-writing call.
+- Not checked: the Swift has not been compiled; the picker and Vision have not run.
+- Differences from the plan: `VNImageRequestHandler(url:)` reads the file directly (less code, and it follows the picture's rotation). `clearPickedImages` returns how many copies it found, which is the "copies left" number. The pattern follows the `definition()` style of expo-secure-store and expo-device (expo-crypto uses a newer style). The picker opens from the pop-up itself, so cancel leaves you there.
+- Tested by you on the iPhone: the build works, no permission question, one real screenshot read correctly, a photo with no text handled. "Copies left" was too easy to miss, so it is now the bottom line (development only). Not reported yet: cancelling the picker, airplane mode.

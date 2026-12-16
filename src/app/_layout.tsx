@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { SessionProvider, useSession } from "@/features/auth/session";
 import { OrdersProvider } from "@/features/orders/provider";
+import { clearPickedImages } from "@/features/scan/ocr";
 import { SetupProvider, useSetup } from "@/features/setup/provider";
 import { placeFor } from "@/features/setup/route";
 import { fonts } from "@/theme/fonts";
@@ -36,6 +37,11 @@ function Screens() {
   useEffect(() => {
     if (ready) SplashScreen.hide();
   }, [ready]);
+
+  // Delete any picked screenshot left behind if the app was closed while reading it.
+  useEffect(() => {
+    void clearPickedImages();
+  }, []);
 
   if (!ready) return null;
 
@@ -79,6 +85,7 @@ function Screens() {
         <Stack.Screen name="edit-amounts" options={{ headerShown: false }} />
         <Stack.Screen name="edit-apps" options={{ headerShown: false }} />
         <Stack.Screen name="log-order" options={{ headerShown: false }} />
+        <Stack.Screen name="scan" options={{ headerShown: false }} />
         <Stack.Screen
           name="add-or-change"
           options={{

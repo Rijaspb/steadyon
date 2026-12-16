@@ -1,4 +1,4 @@
-// The plus pop-up. Every option says "Coming soon" for now.
+// The plus pop-up.
 import { router } from "expo-router";
 import { Alert, Platform, View } from "react-native";
 
@@ -6,11 +6,23 @@ import { IconButton } from "@/components/icon-button";
 import { OptionRow } from "@/components/option-row";
 import { Text } from "@/components/text";
 import { usePickedSummary } from "@/features/apps/use-picked-summary";
+import { canScan, pickScreenshot } from "@/features/scan/ocr";
 
 const comingSoon = () => Alert.alert("Coming soon", "This isn’t ready yet.");
 
 export default function AddOrChange() {
   const picked = usePickedSummary();
+
+  const fromScreenshot = async () => {
+    // Development only until the result fills in the order form (plan 17, step 3).
+    if (!__DEV__ || !canScan) return comingSoon();
+    try {
+      // Cancelling leaves this pop-up as it was.
+      if (await pickScreenshot()) router.replace("/scan");
+    } catch {
+      Alert.alert("We couldn’t open your photos", "Type it in instead.");
+    }
+  };
 
   return (
     <View className="flex-1 gap-3 bg-surface px-4 pt-8">
@@ -27,7 +39,14 @@ export default function AddOrChange() {
       <Text variant="label" tone="text-muted" className="px-1">
         Add an order
       </Text>
-      <OptionRow icon="image" title="From a screenshot" subtitle="Read on your phone. Never saved." onPress={comingSoon} />
+      {Platform.OS !== "web" ? (
+        <OptionRow
+          icon="image"
+          title="From a screenshot"
+          subtitle="Read on your phone. Never saved."
+          onPress={() => void fromScreenshot()}
+        />
+      ) : null}
       <OptionRow
         icon="pencil"
         title="Type it in"

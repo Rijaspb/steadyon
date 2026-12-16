@@ -43,6 +43,14 @@
       "expo-secure-store",
       "expo-sqlite",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Steady On reads the screenshot you choose, on your phone.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "react-native-device-activity",
         {
           "appleTeamId": "HQ7ZMZT222",
