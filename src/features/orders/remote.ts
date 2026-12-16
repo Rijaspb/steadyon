@@ -3,6 +3,7 @@
 import { requireSupabase } from "@/features/auth/client";
 import { categories, type CategoryId } from "@/features/categories";
 
+import { dayAfter, dayBefore, ukDay } from "./dates";
 import type { MonthSpent, Order } from "./types";
 
 const known = categories.map((c) => c.id) as string[];
@@ -41,4 +42,45 @@ export async function fetchRecentOrders(limit = 10): Promise<Order[]> {
     category: (known.includes(row.category) ? row.category : "other") as Order["category"],
     source: row.source === "screenshot" ? "screenshot" : "manual",
   }));
+}
+
+export type NewOrder = {
+  merchant: string;
+  amountPence: number;
+  /** ISO time */
+  orderedAt: string;
+  category: CategoryId;
+};
+
+/** Saves a typed order. The source is always "manual" here. */
+export async function insertOrder(order: NewOrder): Promise<void> {
+  const client = requireSupabase();
+  const { data: session, error: sessionError } = await client.auth.getSession();
+  if (sessionError || !session.session) throw new Error("Not signed in.");
+
+  const { error } = await client.from("orders").insert({
+    user_id: session.session.user.id,
+    merchant: order.merchant,
+    amount_pence: order.amountPence,
+    ordered_at: order.orderedAt,
+    category: order.category,
+    source: "manual",
+  });
+  if (error) throw error;
+}
+
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
+
+/** Is there already an order with the same shop (any capitals), amount and UK day? */
+export async function hasDuplicateOrder(merchant: string, amountPence: number, day: string): Promise<boolean> {
+  // Look in a window a day either side, then compare the UK day exactly (clocks change in March and October).
+  const { data, error } = await requireSupabase()
+    .from("orders")
+    .select("ordered_at")
+    .ilike("merchant", escapeLike(merchant))
+    .eq("amount_pence", amountPence)
+    .gte("ordered_at", `${dayBefore(day)}T00:00:00Z`)
+    .lt("ordered_at", `${dayAfter(dayAfter(day))}T00:00:00Z`);
+  if (error) throw error;
+  return data.some((row) => ukDay(row.ordered_at) === day);
 }

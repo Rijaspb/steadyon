@@ -1,12 +1,12 @@
 // This month's totals and the latest orders, loaded once after sign-in and shared with Home.
 // Reloads when the app comes back to the front (so it moves on with the month).
-import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
 import { AppState, Platform } from "react-native";
 
 import { useSession } from "@/features/auth/session";
 
 import { saveLocalMonth } from "./local";
-import { fetchMonthSpent, fetchRecentOrders } from "./remote";
+import { fetchMonthSpent, fetchRecentOrders, hasDuplicateOrder, insertOrder, type NewOrder } from "./remote";
 import { noSpending, type MonthSpent, type Order } from "./types";
 import { ukMonth } from "./dates";
 
@@ -23,7 +23,22 @@ type Orders = {
   /** True while "Try again" is asking Supabase. */
   retrying: boolean;
   reload: () => void;
+  /** Saves a typed order, then reloads the totals and the list so Home is right straight away. */
+  addOrder: (order: NewOrder) => Promise<void>;
+  /** Is there already an order with the same shop, amount and UK day? */
+  hasDuplicate: (merchant: string, amountPence: number, day: string) => Promise<boolean>;
 };
+
+/** Reads the totals and the latest orders, and keeps the phone's copy (amounts, categories, month) in step. */
+async function loadAll() {
+  const [month, recent] = await Promise.all([fetchMonthSpent(), fetchRecentOrders()]);
+  saveLocalMonth({
+    month: ukMonth(new Date()),
+    spentPence: month.byCategory,
+    orderCount: month.orderCount,
+  }).catch(() => {});
+  return { month, recent };
+}
 
 const OrdersContext = createContext<Orders | null>(null);
 
@@ -44,14 +59,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     if (!userId) return;
     let cancelled = false;
 
-    Promise.all([fetchMonthSpent(), fetchRecentOrders()])
-      .then(([month, recent]) => {
-        // Keep the phone's copy in step (amounts, categories and the month only).
-        saveLocalMonth({
-          month: ukMonth(new Date()),
-          spentPence: month.byCategory,
-          orderCount: month.orderCount,
-        }).catch(() => {});
+    loadAll()
+      .then(({ month, recent }) => {
         if (cancelled) return;
         setStored({ userId, failed: false, month, recent });
         setRetrying(false);
@@ -77,6 +86,20 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, [userId]);
 
+  const addOrder = useCallback(
+    async (order: NewOrder) => {
+      await insertOrder(order);
+      // The order is saved. If looking again fails, the next reload puts Home right.
+      try {
+        const { month, recent } = await loadAll();
+        setStored({ userId, failed: false, month, recent });
+      } catch {
+        setAttempt((n) => n + 1);
+      }
+    },
+    [userId],
+  );
+
   const status: OrdersStatus = !userId
     ? "idle"
     : stored.userId !== userId
@@ -94,6 +117,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       setRetrying(true);
       setAttempt((n) => n + 1);
     },
+    addOrder,
+    hasDuplicate: hasDuplicateOrder,
   };
 
   return <OrdersContext value={value}>{children}</OrdersContext>;

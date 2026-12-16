@@ -105,6 +105,11 @@ You test on the iPhone:
 - What was checked: `tsc`, lint, iPhone bundle export; a throwaway script on the plain functions (merchant matching, UK dates, totals): all as expected. A fake session cannot reach Home, so no browser check of Home.
 - Not checked: Home with real data (you test with a hand-made row), the App Group copy `steadyon-month`, reload on coming back to the app.
 
+### Step 2 (16 December 2026): Type it in, and save
+- What changed: `features/orders/order-form-screen.tsx` and route `log-order` (a page, like the edit pages), `money.ts` (amount to whole pence without floats), `dates.ts` (typed UK date, order time for a chosen day), `remote.ts` (`insertOrder`, `hasDuplicateOrder`), `provider.tsx` (`addOrder` saves then reloads totals and the list and refreshes the phone copy; `hasDuplicate`), the pop-up's "Type it in" opens the page.
+- What was checked: `tsc`, lint, iPhone bundle export; a throwaway script on money parsing (12.50, 12.5, .5, 19.99, too high, zero, junk), typed dates (day first, 31 Feb, month 13, 2-digit year) and the stored time: all as expected. A fake session cannot reach the form, so no browser check of the form.
+- Not checked: saving, the duplicate question, the failure message and the category rules on a real account (you test).
+
 - What changed (final):
 - What was checked (final):
 - What was not checked / user must test (final):

@@ -28,7 +28,13 @@ export default function AddOrChange() {
         Add an order
       </Text>
       <OptionRow icon="image" title="From a screenshot" subtitle="Read on your phone. Never saved." onPress={comingSoon} />
-      <OptionRow icon="pencil" title="Type it in" subtitle="Merchant, amount and date" onPress={comingSoon} />
+      <OptionRow
+        icon="pencil"
+        title="Type it in"
+        subtitle="Merchant, amount and date"
+        // Replaces the sheet, so the back arrow on that page lands on Home.
+        onPress={() => router.replace("/log-order")}
+      />
 
       <Text variant="label" tone="text-muted" className="px-1 pt-3">
         Your setup
