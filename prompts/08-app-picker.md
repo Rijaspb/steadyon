@@ -100,3 +100,14 @@ Built ahead of the Apple approvals, at your request.
 - What was not checked / user must test: the page on the iPhone, including the keyboard with the search box. Permission and Apple's picker need a development build, so they have never run.
 - Differences from your design: no Social or Games rows (you asked); ten shops, so the list scrolls; nothing is ticked at first; Continue works with nothing ticked. In the full app the list is Apple's and will look different.
 - Still to do: shield, Continue button on the shield, re-shield timer, removing the choice on sign out.
+
+### Note added in plan 16: category tokens and the shield (must check before release)
+
+Apple's picker returns a **category token** when a whole category counts as picked: the user ticked the category row, or only one app of that category is installed on the phone. With `includeEntireCategory=true` (which we set and leave as it is) the selection then also returns that category's apps as application tokens. So the setting works from category to apps; it is not what adds a category when someone ticks one app, and it must not be turned off. The log showed, for example, 3 apps with 2 categories.
+
+When the shield is built we must **decide whether to shield the application tokens only, or the category tokens too**. A category token would also cover apps installed later and apps in that category that the user did **not** pick. Test on the iPhone before release:
+
+1. Pick one app in a category where you also have **another** app installed that you do not pick.
+2. With the shield active for the saved selection, open the picked app: the shield must show.
+3. Open the other, unpicked app from the same category: it must **not** show the shield (unless we deliberately choose category shielding).
+4. If it does show, build the shield from the application tokens only, then repeat the test. Also test ticking a whole category on purpose, in case we offer that.

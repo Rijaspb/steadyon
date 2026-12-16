@@ -3,8 +3,23 @@ export type Picked = { apps: number; categories: number; websites: number };
 
 export const nothingPicked: Picked = { apps: 0, categories: 0, websites: 0 };
 
-/** Everything picked, counted as one each. */
-export const pickedTotal = (picked: Picked) => picked.apps + picked.categories + picked.websites;
+/**
+ * The one number we store in `profiles.picked_apps_count`: how many apps were picked.
+ * Apple also adds the categories of picked apps to the selection, so categories are not counted.
+ */
+export const pickedAppCount = (picked: Picked) => picked.apps;
+
+/**
+ * "N apps picked", the same on every screen. `apps` is the stored number. `onPhone` is what Apple's
+ * saved selection on this phone says (when we can read it): if only categories or websites were
+ * picked (0 apps), it says "N picked" with their count, so it never says "0 apps picked".
+ */
+export function pickedSummary(apps: number, onPhone?: Picked): { text: string; any: boolean } {
+  if (apps > 0) return { text: `${apps} ${apps === 1 ? "app" : "apps"} picked`, any: true };
+  const others = onPhone ? onPhone.categories + onPhone.websites : 0;
+  if (others > 0) return { text: `${others} picked`, any: true };
+  return { text: "No apps picked yet", any: false };
+}
 
 const words = [
   ["apps", "app", "apps"],

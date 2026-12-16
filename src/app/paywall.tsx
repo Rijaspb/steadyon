@@ -11,6 +11,7 @@ import { PlanCard } from "@/components/plan-card";
 import { SummaryBox } from "@/components/summary-box";
 import { Text } from "@/components/text";
 import { TextLink } from "@/components/text-link";
+import { usePickedSummary } from "@/features/apps/use-picked-summary";
 import { signOut } from "@/features/auth/sign-out";
 import { defaultPlan, planById, plans, smallPrint, trialDays, trialEndDate } from "@/features/paywall/offer";
 import { spendingFromDrafts } from "@/features/spending/preview";
@@ -25,7 +26,8 @@ const startTrial = () => (__DEV__ ? router.replace("/home") : comingSoon());
 export default function Paywall() {
   const insets = useSafeAreaInsets();
   const [planId, setPlanId] = useState(defaultPlan);
-  const { spending: saved, pickedCount: count, onboardingDone, markOnboardingDone } = useSetup();
+  const { spending: saved, onboardingDone, markOnboardingDone } = useSetup();
+  const apps = usePickedSummary();
 
   // Reaching the paywall finishes onboarding: next time the app starts it opens on Home.
   useEffect(() => {
@@ -36,7 +38,6 @@ export default function Paywall() {
   // What is typed right now first; after the app was closed, what was saved.
   const typed = spendingFromDrafts();
   const spending = Object.keys(typed).length > 0 ? typed : saved;
-  const appsLabel = count === 0 ? "No apps picked yet" : `${count} ${count === 1 ? "app" : "apps"} picked`;
 
   const onSignOut = () =>
     signOut().catch(() => Alert.alert("We couldn’t sign you out", "Please try again."));
@@ -58,7 +59,7 @@ export default function Paywall() {
           </Text>
 
           <View className="gap-1">
-            <SummaryBox appsLabel={appsLabel} spending={spending} />
+            <SummaryBox appsLabel={apps.text} spending={spending} />
             <View className="items-start">
               <TextLink strong title="Change your apps any time" onPress={comingSoon} />
             </View>

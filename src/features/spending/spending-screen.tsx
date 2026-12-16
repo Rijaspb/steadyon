@@ -11,6 +11,7 @@ import { SpendCard } from "@/components/spend-card";
 import { StepHeader } from "@/components/step-header";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
+import { usePickedSummary } from "@/features/apps/use-picked-summary";
 import { categories, type CategoryId } from "@/features/categories";
 import { step, totalSteps } from "@/features/onboarding/steps";
 import { cleanPounds, formatPounds, suggestNudge, toPounds } from "@/features/spending/amounts";
@@ -30,7 +31,8 @@ const suggested = (usualPounds: number) => (usualPounds > 0 ? String(suggestNudg
 export function SpendingScreen({ mode }: { mode: "onboarding" | "edit" }) {
   const edit = mode === "edit";
   const insets = useSafeAreaInsets();
-  const { pickedCount: apps, spending: savedSpending, saveSpending } = useSetup();
+  const { spending: savedSpending, saveSpending } = useSetup();
+  const apps = usePickedSummary();
   // First time on this page (onboarding): fill in what was saved before, if anything.
   useState(() => {
     if (edit) return;
@@ -136,9 +138,9 @@ export function SpendingScreen({ mode }: { mode: "onboarding" | "edit" }) {
           </View>
 
           <View className="flex-row items-center gap-2 pb-4" accessibilityLiveRegion="polite">
-            <Icon name="grid" tone={apps > 0 ? "secondary" : "text-muted"} size={18} />
-            <Text variant="tag" tone={apps > 0 ? "secondary" : "text-muted"}>
-              {apps > 0 ? `${apps} ${apps === 1 ? "app" : "apps"} picked` : "No apps picked yet"}
+            <Icon name="grid" tone={apps.any ? "secondary" : "text-muted"} size={18} />
+            <Text variant="tag" tone={apps.any ? "secondary" : "text-muted"}>
+              {apps.text}
             </Text>
           </View>
 

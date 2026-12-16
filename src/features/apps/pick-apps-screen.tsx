@@ -7,7 +7,7 @@ import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { StepHeader } from "@/components/step-header";
 import { Text } from "@/components/text";
-import { pickedLabel, pickedTotal } from "@/features/apps/picked";
+import { pickedAppCount, pickedLabel } from "@/features/apps/picked";
 import { SampleAppList } from "@/features/apps/sample-app-list";
 import {
   allowScreenTime,
@@ -77,7 +77,7 @@ export function PickAppsScreen({ mode }: { mode: "onboarding" | "edit" }) {
     }
     setSaving(true);
     try {
-      await savePickedCount(pickedTotal(picked));
+      await savePickedCount(pickedAppCount(picked));
       done.current = true;
       if (edit) router.back();
       else router.push("/spending");

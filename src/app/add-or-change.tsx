@@ -5,12 +5,12 @@ import { Alert, Platform, View } from "react-native";
 import { IconButton } from "@/components/icon-button";
 import { OptionRow } from "@/components/option-row";
 import { Text } from "@/components/text";
-import { useSetup } from "@/features/setup/provider";
+import { usePickedSummary } from "@/features/apps/use-picked-summary";
 
 const comingSoon = () => Alert.alert("Coming soon", "This isn’t ready yet.");
 
 export default function AddOrChange() {
-  const { pickedCount: picked } = useSetup();
+  const picked = usePickedSummary();
 
   return (
     <View className="flex-1 gap-3 bg-surface px-4 pt-8">
@@ -36,7 +36,7 @@ export default function AddOrChange() {
       <OptionRow
         icon="grid"
         title="Add or change apps"
-        subtitle={picked > 0 ? `${picked} picked` : "None picked yet"}
+        subtitle={picked.text}
         onPress={() => router.replace("/edit-apps")}
       />
       <OptionRow

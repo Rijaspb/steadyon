@@ -82,3 +82,7 @@ You test on the iPhone:
 - What was checked: `tsc`, lint, iPhone bundle export after each step. Step 1 (amounts) tested by you on the iPhone.
 - What was not checked / user must test: step 2 on the iPhone (Apple's picker, saving the count, and above all the undo when leaving without saving: whether Apple's picker view writes its own state again after the page closes). No browser flow was possible (a fake session cannot reach Home).
 - Differences from the plan: none so far. If the undo does not hold on a real device, the fallback is to hold the picker's changes until Save instead of undoing them.
+
+## Count fix (after step 2)
+
+The picker's counts include categories: when a whole category counts as picked, Apple returns a category token (for example the user ticked the category row, or only one app of that category is installed). With `includeEntireCategory=true` (kept as is, not to be turned off) it then also returns that category's apps as application tokens, so the setting works from category to apps. It is not what adds a category when someone ticks one app. Because of this, `profiles.picked_apps_count` stores only the count of application tokens, and every screen says "N apps picked" from one helper (`features/apps/picked.ts`). The picker page keeps Apple's full wording: one app in Games shows "1 app and 1 category selected", one app in a category with many apps installed shows "1 app selected". Whether the shield should use application tokens only or category tokens too is open: see the note in `prompts/08-app-picker.md`.
