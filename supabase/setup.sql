@@ -1,6 +1,8 @@
 -- Steady On database setup. Run once, in the Supabase SQL Editor.
 -- Tables, policies and trigger are the ones in AGENTS.md.
 -- The "Permissions" part at the end is new: see prompts/06-auth.md.
+-- Plan 15 added: orders.category allows 'games', profiles.picked_apps_count and
+-- profiles.onboarding_done_at, and the category_limits table.
 
 begin;
 
@@ -11,6 +13,11 @@ create table public.profiles (
     default encode(extensions.gen_random_bytes(16), 'hex'),
   monthly_limit_pence integer not null default 0
     check (monthly_limit_pence >= 0),
+  -- How many apps the user picked (only the count, never names). Plan 15.
+  picked_apps_count integer not null default 0
+    check (picked_apps_count >= 0),
+  -- Set when the user reaches the paywall; decides Home or onboarding. Plan 15.
+  onboarding_done_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -24,9 +31,20 @@ create table public.orders (
   source text not null default 'manual'
     check (source in ('manual', 'screenshot')),
   category text not null default 'takeaway'
-    check (category in ('takeaway', 'shopping', 'other'))
+    check (category in ('takeaway', 'shopping', 'games', 'other'))
 );
 create index on public.orders (user_id, ordered_at desc);
+
+-- Category limits: what the user usually spends a month, and when to nudge them,
+-- per category. Whole pence. Saved from the "Add your spending" page. Plan 15.
+create table public.category_limits (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  category text not null
+    check (category in ('takeaway', 'shopping', 'games')),
+  usual_pence integer not null check (usual_pence >= 0),
+  nudge_at_pence integer not null check (nudge_at_pence > 0),
+  primary key (user_id, category)
+);
 
 -- This month's totals per category (UK time), for the signed-in user only
 create function public.month_totals()
@@ -54,11 +72,15 @@ create table public.subscriptions (
 alter table public.profiles enable row level security;
 alter table public.orders enable row level security;
 alter table public.subscriptions enable row level security;
+alter table public.category_limits enable row level security;
 
 create policy "own profile" on public.profiles for all
   using (auth.uid() = id) with check (auth.uid() = id);
 
 create policy "own orders" on public.orders for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "own category limits" on public.category_limits for all
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Read only. No insert/update/delete policy on purpose.
@@ -79,15 +101,18 @@ create trigger on_auth_user_created
 
 -- Permissions: what the app may do, on top of row-level security.
 -- Signed-out visitors (anon) get nothing.
-revoke all on public.profiles, public.orders, public.subscriptions
+revoke all on public.profiles, public.orders, public.subscriptions, public.category_limits
   from anon, authenticated;
 
--- Users may read their profile and change only their monthly limit.
+-- Users may read their profile and change only these columns of it.
 -- They cannot set their own nudge_token or delete the row.
 grant select on public.profiles to authenticated;
-grant update (monthly_limit_pence) on public.profiles to authenticated;
+grant update (monthly_limit_pence, picked_apps_count, onboarding_done_at)
+  on public.profiles to authenticated;
 
 grant select, insert, update, delete on public.orders to authenticated;
+
+grant select, insert, update, delete on public.category_limits to authenticated;
 
 grant select on public.subscriptions to authenticated;
 

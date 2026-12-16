@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { isNewUser } from "@/features/auth/is-new-user";
 import { SessionProvider, useSession } from "@/features/auth/session";
+import { SetupProvider } from "@/features/setup/provider";
 import { fonts } from "@/theme/fonts";
 
 import "../global.css";
@@ -14,7 +15,9 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <Screens />
+      <SetupProvider>
+        <Screens />
+      </SetupProvider>
     </SessionProvider>
   );
 }

@@ -5,12 +5,12 @@ import { Alert, Platform, View } from "react-native";
 import { IconButton } from "@/components/icon-button";
 import { OptionRow } from "@/components/option-row";
 import { Text } from "@/components/text";
-import { getPickedCount } from "@/features/apps/picked-count";
+import { useSetup } from "@/features/setup/provider";
 
 const comingSoon = () => Alert.alert("Coming soon", "This isn’t ready yet.");
 
 export default function AddOrChange() {
-  const picked = getPickedCount();
+  const { pickedCount: picked } = useSetup();
 
   return (
     <View className="flex-1 gap-3 bg-surface px-4 pt-8">

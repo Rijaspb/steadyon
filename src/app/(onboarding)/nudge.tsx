@@ -1,5 +1,4 @@
 import { router, Stack } from "expo-router";
-import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,19 +9,15 @@ import { StepHeader } from "@/components/step-header";
 import { Text } from "@/components/text";
 import { step, totalSteps } from "@/features/onboarding/steps";
 import { buildShieldExample, spendingFromDrafts } from "@/features/spending/preview";
-import { loadSpending } from "@/features/spending/store";
+import { useSetup } from "@/features/setup/provider";
 
 export default function Nudge() {
   const insets = useSafeAreaInsets();
-  const [spending, setSpending] = useState(spendingFromDrafts);
+  const { spending: saved } = useSetup();
 
-  // After the app was closed, what was typed is gone: use what was saved.
-  useEffect(() => {
-    if (Object.keys(spending).length > 0) return;
-    loadSpending().then((saved) => {
-      if (Object.keys(saved).length > 0) setSpending(saved);
-    });
-  }, [spending]);
+  // What is typed right now first; after the app was closed, what was saved.
+  const typed = spendingFromDrafts();
+  const spending = Object.keys(typed).length > 0 ? typed : saved;
 
   const { appName, line } = buildShieldExample(spending);
 

@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { StepHeader } from "@/components/step-header";
 import { Text } from "@/components/text";
 import { pickedLabel, pickedTotal } from "@/features/apps/picked";
-import { setPickedCount } from "@/features/apps/picked-count";
 import { SampleAppList } from "@/features/apps/sample-app-list";
 import {
   allowScreenTime,
@@ -17,6 +17,7 @@ import {
   screenTimeAvailable,
 } from "@/features/apps/screen-time";
 import { step, totalSteps } from "@/features/onboarding/steps";
+import { useSetup } from "@/features/setup/provider";
 import { smoothCorners } from "@/theme/shape";
 
 type Access = "asking" | "allowed" | "refused" | "unavailable";
@@ -26,6 +27,9 @@ export default function PickApps() {
   const [access, setAccess] = useState<Access>(screenTimeAvailable ? "asking" : "unavailable");
   const [picked, setPicked] = useState(savedSelection);
   const [sample, setSample] = useState<string[]>([]);
+  const { savePickedCount, showPickedCount } = useSetup();
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   // The made-up list is for development only.
   const showSample = access === "unavailable" && __DEV__;
 
@@ -40,9 +44,23 @@ export default function PickApps() {
   const toggle = (app: string) =>
     setSample((apps) => (apps.includes(app) ? apps.filter((a) => a !== app) : [...apps, app]));
 
-  const next = () => {
-    setPickedCount(showSample ? sample.length : pickedTotal(picked));
-    router.push("/spending");
+  const next = async () => {
+    setFailed(false);
+    if (showSample) {
+      // The sample list is not real, so its count is not saved.
+      showPickedCount(sample.length);
+      router.push("/spending");
+      return;
+    }
+    setSaving(true);
+    try {
+      await savePickedCount(pickedTotal(picked));
+      router.push("/spending");
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -103,7 +121,7 @@ export default function PickApps() {
         {access === "refused" ? (
           <View className="gap-3">
             <Button title="Try again" onPress={() => setAccess("asking")} />
-            <Button title="Not now" variant="secondary" onPress={next} />
+            <Button title="Not now" variant="secondary" loading={saving} onPress={next} />
           </View>
         ) : (
           <View>
@@ -114,7 +132,10 @@ export default function PickApps() {
                 )}
               </Text>
             ) : null}
-            <Button title="Continue" iconAfter="arrow" disabled={access === "asking"} onPress={next} />
+            {failed ? (
+              <Alert tone="error" message="We couldn’t save that. Please try again." onClose={() => setFailed(false)} />
+            ) : null}
+            <Button title="Continue" iconAfter="arrow" disabled={access === "asking"} loading={saving} onPress={next} />
           </View>
         )}
       </View>

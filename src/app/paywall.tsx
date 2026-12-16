@@ -1,7 +1,7 @@
 // UI only. No purchases yet: every action except Sign out says "Coming soon".
 // It must always show Sign out, Restore purchases and Delete my account (AGENTS.md).
 import { router, Stack } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,11 +11,10 @@ import { PlanCard } from "@/components/plan-card";
 import { SummaryBox } from "@/components/summary-box";
 import { Text } from "@/components/text";
 import { TextLink } from "@/components/text-link";
-import { getPickedCount } from "@/features/apps/picked-count";
 import { signOut } from "@/features/auth/sign-out";
 import { defaultPlan, planById, plans, smallPrint, trialDays, trialEndDate } from "@/features/paywall/offer";
 import { spendingFromDrafts } from "@/features/spending/preview";
-import { loadSpending } from "@/features/spending/store";
+import { useSetup } from "@/features/setup/provider";
 
 const comingSoon = () => Alert.alert("Coming soon", "This isn’t ready yet.");
 
@@ -26,18 +25,12 @@ const startTrial = () => (__DEV__ ? router.replace("/home") : comingSoon());
 export default function Paywall() {
   const insets = useSafeAreaInsets();
   const [planId, setPlanId] = useState(defaultPlan);
-  const [spending, setSpending] = useState(spendingFromDrafts);
+  const { spending: saved, pickedCount: count } = useSetup();
   const plan = planById(planId);
 
-  // After the app was closed, what was typed is gone: use what was saved.
-  useEffect(() => {
-    if (Object.keys(spending).length > 0) return;
-    loadSpending().then((saved) => {
-      if (Object.keys(saved).length > 0) setSpending(saved);
-    });
-  }, [spending]);
-
-  const count = getPickedCount();
+  // What is typed right now first; after the app was closed, what was saved.
+  const typed = spendingFromDrafts();
+  const spending = Object.keys(typed).length > 0 ? typed : saved;
   const appsLabel = count === 0 ? "No apps picked yet" : `${count} ${count === 1 ? "app" : "apps"} picked`;
 
   const onSignOut = () =>

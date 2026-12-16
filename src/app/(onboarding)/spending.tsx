@@ -1,5 +1,5 @@
 import { router, Stack } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { KeyboardAvoidingView, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,12 +11,11 @@ import { SpendCard } from "@/components/spend-card";
 import { StepHeader } from "@/components/step-header";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
-import { getPickedCount } from "@/features/apps/picked-count";
 import { categories, type CategoryId } from "@/features/categories";
 import { step, totalSteps } from "@/features/onboarding/steps";
 import { cleanPounds, formatPounds, suggestNudge, toPounds } from "@/features/spending/amounts";
 import { getDraft, getTicked, setDraft, setTicked, type Draft } from "@/features/spending/draft";
-import { loadSpending, saveSpending } from "@/features/spending/store";
+import { useSetup } from "@/features/setup/provider";
 import type { Spending } from "@/features/spending/types";
 import { smoothCorners } from "@/theme/shape";
 
@@ -25,7 +24,17 @@ const suggested = (usualPounds: number) => (usualPounds > 0 ? String(suggestNudg
 
 export default function SpendingPage() {
   const insets = useSafeAreaInsets();
-  const apps = getPickedCount();
+  const { pickedCount: apps, spending: savedSpending, saveSpending } = useSetup();
+  // First time on this page: fill in what was saved before, if anything.
+  useState(() => {
+    const ids = categories.map((c) => c.id).filter((id) => savedSpending[id]);
+    if (ids.length === 0 || getTicked().length > 0) return;
+    for (const id of ids) {
+      const values = savedSpending[id];
+      if (values) setDraft(id, { usual: String(values.usualPounds), nudge: String(values.nudgeAtPounds) });
+    }
+    setTicked(ids);
+  });
   const [ticked, setTickedNow] = useState<CategoryId[]>(getTicked);
   const [drafts, setDrafts] = useState<Partial<Record<CategoryId, Draft>>>(() =>
     Object.fromEntries(categories.map((c) => [c.id, getDraft(c.id)])),
@@ -35,27 +44,6 @@ export default function SpendingPage() {
   const scroll = useRef<ScrollViewInstance>(null);
   const cardsTop = useRef(0);
   const cardTops = useRef<Partial<Record<CategoryId, number>>>({});
-
-  // Fill in what was saved before, if nothing has been ticked yet.
-  useEffect(() => {
-    loadSpending().then((saved) => {
-      const ids = categories.map((c) => c.id).filter((id) => saved[id]);
-      if (ids.length === 0 || getTicked().length > 0) return;
-      setDrafts((now) => {
-        const next = { ...now };
-        for (const id of ids) {
-          const values = saved[id];
-          if (values) {
-            next[id] = { usual: String(values.usualPounds), nudge: String(values.nudgeAtPounds) };
-            setDraft(id, next[id]);
-          }
-        }
-        return next;
-      });
-      setTicked(ids);
-      setTickedNow(ids);
-    });
-  }, []);
 
   const toggle = (id: CategoryId) => {
     const next = ticked.includes(id) ? ticked.filter((c) => c !== id) : [...ticked, id];

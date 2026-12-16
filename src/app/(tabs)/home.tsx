@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -12,23 +12,15 @@ import { Text } from "@/components/text";
 import { Toggle } from "@/components/toggle";
 import { sampleOrders, sampleSpending, sampleSpent } from "@/features/home/sample";
 import { monthTotals } from "@/features/home/totals";
-import { loadSpending } from "@/features/spending/store";
-import type { Spending } from "@/features/spending/types";
+import { useSetup } from "@/features/setup/provider";
 
 export default function Home() {
   const insets = useSafeAreaInsets();
-  const [saved, setSaved] = useState<Spending>({});
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const { spending: saved, status } = useSetup();
+  const loading = status === "loading";
+  const failed = status === "error";
   // Development only: show the numbers from the design instead of the first-day state.
   const [sample, setSample] = useState(false);
-
-  useEffect(() => {
-    loadSpending()
-      .then(setSaved)
-      .catch(() => setFailed(true))
-      .finally(() => setLoading(false));
-  }, []);
 
   const showSample = __DEV__ && sample;
   const totals = showSample ? monthTotals(sampleSpending, sampleSpent) : monthTotals(saved);
