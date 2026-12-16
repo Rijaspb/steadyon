@@ -2,7 +2,7 @@ import { View } from "react-native";
 
 import { IconButton } from "./icon-button";
 
-/** Onboarding top bar: an optional back arrow and one dash per step. */
+/** Top bar: an optional back arrow and one dash per step (no dashes when `total` is 0). */
 export function StepHeader({
   step,
   total = 5,
@@ -24,18 +24,20 @@ export function StepHeader({
           className="absolute left-0"
         />
       ) : null}
-      <View
-        className="flex-row gap-2"
-        accessible
-        accessibilityLabel={`Step ${step} of ${total}`}
-      >
-        {Array.from({ length: total }, (_, i) => (
-          <View
-            key={i}
-            className={`h-1 w-8 rounded-full ${i === step - 1 ? "bg-primary" : "bg-border"}`}
-          />
-        ))}
-      </View>
+      {total > 0 ? (
+        <View
+          className="flex-row gap-2"
+          accessible
+          accessibilityLabel={`Step ${step} of ${total}`}
+        >
+          {Array.from({ length: total }, (_, i) => (
+            <View
+              key={i}
+              className={`h-1 w-8 rounded-full ${i === step - 1 ? "bg-primary" : "bg-border"}`}
+            />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

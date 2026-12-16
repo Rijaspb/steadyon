@@ -73,6 +73,7 @@ function Screens() {
           become the real "payment succeeded" step (see AGENTS.md). */}
       <Stack.Protected guard={place === "home" || (__DEV__ && signedIn)} redirectTo={home}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="edit-amounts" options={{ headerShown: false }} />
         <Stack.Screen
           name="add-or-change"
           options={{

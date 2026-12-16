@@ -43,7 +43,8 @@ export default function AddOrChange() {
         icon="sliders"
         title="Change your amounts"
         subtitle="What you spend and when we nudge"
-        onPress={comingSoon}
+        // Replaces the sheet, so the back arrow on that page lands on Home.
+        onPress={() => router.replace("/edit-amounts")}
       />
     </View>
   );
