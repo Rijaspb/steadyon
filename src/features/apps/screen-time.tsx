@@ -15,6 +15,14 @@ export function savedSelection(): Picked {
   return nothingPicked;
 }
 
+export type SelectionSnapshot = { value: string | undefined };
+
+export function snapshotSelection(): SelectionSnapshot | null {
+  return null;
+}
+
+export function restoreSelection(_snapshot: SelectionSnapshot) {}
+
 export function AppPicker(_props: { onChange: (picked: Picked) => void }) {
   return null;
 }

@@ -43,6 +43,30 @@ function toPicked(counts?: {
   };
 }
 
+/**
+ * The saved selection as it is right now, so it can be put back. The value is Apple's opaque
+ * token (we cannot read names from it); it is only kept in memory.
+ */
+export type SelectionSnapshot = { value: string | undefined };
+
+export function snapshotSelection(): SelectionSnapshot | null {
+  if (!library) return null;
+  return { value: library.getFamilyActivitySelectionId(SELECTION_ID) };
+}
+
+/** Puts back what `snapshotSelection` saw. Apple's picker saves every tick as it happens. */
+export function restoreSelection(snapshot: SelectionSnapshot) {
+  if (!library) return;
+  if (snapshot.value) {
+    library.setFamilyActivitySelectionId({ id: SELECTION_ID, familyActivitySelection: snapshot.value });
+    return;
+  }
+  // Nothing was saved before: take the new choice away again.
+  const all = library.userDefaultsGet<Record<string, string>>("familyActivitySelectionIds") ?? {};
+  const { [SELECTION_ID]: _removed, ...rest } = all;
+  library.userDefaultsSet("familyActivitySelectionIds", rest);
+}
+
 /** What was chosen last time. */
 export function savedSelection(): Picked {
   if (!library?.getFamilyActivitySelectionId(SELECTION_ID)) return nothingPicked;

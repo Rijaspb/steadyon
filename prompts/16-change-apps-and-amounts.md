@@ -78,7 +78,7 @@ You test on the iPhone:
 
 ## Report (filled in after building)
 
-- What changed:
-- What was checked:
-- What was not checked / user must test:
-- Differences from the plan:
+- What changed: shared screens `features/spending/spending-screen.tsx` and `features/apps/pick-apps-screen.tsx` with `mode`; thin routes for onboarding; new routes `edit-amounts` and `edit-apps`; pop-up rows open them (replace); `StepHeader` hides dashes when `total` is 0; `screen-time` gained `snapshotSelection` / `restoreSelection`; AGENTS.md.
+- What was checked: `tsc`, lint, iPhone bundle export after each step. Step 1 (amounts) tested by you on the iPhone.
+- What was not checked / user must test: step 2 on the iPhone (Apple's picker, saving the count, and above all the undo when leaving without saving: whether Apple's picker view writes its own state again after the page closes). No browser flow was possible (a fake session cannot reach Home).
+- Differences from the plan: none so far. If the undo does not hold on a real device, the fallback is to hold the picker's changes until Save instead of undoing them.

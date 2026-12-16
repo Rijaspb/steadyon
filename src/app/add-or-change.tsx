@@ -37,7 +37,7 @@ export default function AddOrChange() {
         icon="grid"
         title="Add or change apps"
         subtitle={picked > 0 ? `${picked} picked` : "None picked yet"}
-        onPress={comingSoon}
+        onPress={() => router.replace("/edit-apps")}
       />
       <OptionRow
         icon="sliders"
