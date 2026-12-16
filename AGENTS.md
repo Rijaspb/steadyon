@@ -391,7 +391,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 1. `npx expo lint` passes.
 2. `npx tsc --noEmit` passes.
-3. Tests for any changed matching code pass. (No test tool is set up yet. The first time tests are needed, ask the user before adding one, e.g. `jest-expo`.)
+3. Tests for any changed matching code pass: `npm test` (Node's built-in runner, `*.test.ts` beside the code; imports between tested files end in `.ts`).
 4. No secrets, real bank data or screenshot text in the code or logs.
 5. Write a short report (at the bottom of the plan file, and in chat):
    - What changed, and in which files.

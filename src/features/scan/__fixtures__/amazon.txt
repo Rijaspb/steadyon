@@ -1,0 +1,8 @@
+amazon.co.uk
+Order placed 2 December 2026
+Arriving 18 December
+Item(s) Subtotal:            £42.97
+Postage & Packing:           £3.99
+Promotion applied:           -£3.99
+Refund total                 £12.00
+Total:                       £42.97

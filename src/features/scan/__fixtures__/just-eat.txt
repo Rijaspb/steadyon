@@ -1,0 +1,10 @@
+Just Eat
+Order details
+Pizza Palace
+Ordered on 12 December 2026
+Items                £18.50
+Delivery fee         £1.99
+Service charge       £0.99
+Discount             -£5.00
+Total                £16.48
+You saved £5.00

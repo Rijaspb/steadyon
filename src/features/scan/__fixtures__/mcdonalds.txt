@@ -1,0 +1,7 @@
+McDonald’s
+Example High Street
+14/12/2026 13:05
+Big Meal            5.99
+McFlurry            1.89
+TOTAL (incl. VAT)   7.88
+Card                £7.88
