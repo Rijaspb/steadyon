@@ -4,6 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
 import { SessionProvider, useSession } from "@/features/auth/session";
+import { OrdersProvider } from "@/features/orders/provider";
 import { SetupProvider, useSetup } from "@/features/setup/provider";
 import { placeFor } from "@/features/setup/route";
 import { fonts } from "@/theme/fonts";
@@ -16,7 +17,9 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <SetupProvider>
-        <Screens />
+        <OrdersProvider>
+          <Screens />
+        </OrdersProvider>
       </SetupProvider>
     </SessionProvider>
   );

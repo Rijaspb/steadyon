@@ -11,6 +11,9 @@ export const sampleSpending: Spending = {
 
 export const sampleSpent: SpentPence = { takeaway: 9000, shopping: 3200, games: 1000 };
 
+// Two orders this month in the sample.
+export const sampleMonth = { totalPence: 13200, orderCount: 2 };
+
 export const sampleOrders: HomeOrder[] = [
   { id: "1", merchant: "Uber Eats", when: "Today", amountPence: 2460 },
   { id: "2", merchant: "Amazon", when: "Mon", amountPence: 1899 },

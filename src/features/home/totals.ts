@@ -19,7 +19,10 @@ export type CategoryTotal = {
 
 export type MonthTotals = {
   categories: CategoryTotal[];
+  /** Everything spent this month, in any category. */
   spentPence: number;
+  /** How many orders this month, in any category. */
+  orderCount: number;
   nudgeTotalPounds: number;
   leftPence: number;
   /** Whole number, 0 to 100 */
@@ -27,7 +30,16 @@ export type MonthTotals = {
   allReached: boolean;
 };
 
-export function monthTotals(spending: Spending, spent: SpentPence = {}): MonthTotals {
+/**
+ * `spent` is what was spent per category. The total at the top counts every order this month
+ * (`all`, or the sum of `spent`); the ring, "left" and the cards use only the categories that
+ * have a nudge amount.
+ */
+export function monthTotals(
+  spending: Spending,
+  spent: SpentPence = {},
+  all?: { totalPence: number; orderCount: number },
+): MonthTotals {
   const rows: CategoryTotal[] = categories.flatMap((c) => {
     const saved = spending[c.id];
     if (!saved) return [];
@@ -46,16 +58,17 @@ export function monthTotals(spending: Spending, spent: SpentPence = {}): MonthTo
     ];
   });
 
-  const spentPence = rows.reduce((sum, r) => sum + r.spentPence, 0);
+  const trackedPence = rows.reduce((sum, r) => sum + r.spentPence, 0);
   const nudgeTotalPounds = rows.reduce((sum, r) => sum + r.nudgeAtPounds, 0);
   const nudgeTotalPence = nudgeTotalPounds * 100;
 
   return {
     categories: rows,
-    spentPence,
+    spentPence: all?.totalPence ?? trackedPence,
+    orderCount: all?.orderCount ?? 0,
     nudgeTotalPounds,
-    leftPence: Math.max(0, nudgeTotalPence - spentPence),
-    percent: nudgeTotalPence > 0 ? Math.min(100, Math.round((spentPence / nudgeTotalPence) * 100)) : 0,
+    leftPence: Math.max(0, nudgeTotalPence - trackedPence),
+    percent: nudgeTotalPence > 0 ? Math.min(100, Math.round((trackedPence / nudgeTotalPence) * 100)) : 0,
     allReached: rows.length > 0 && rows.every((r) => r.reached),
   };
 }
