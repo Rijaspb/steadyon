@@ -1,7 +1,7 @@
 // The user's saved setup (spending, picked-apps count, onboarding done), loaded once after
 // sign-in and shared with every screen. Supabase is the source of truth; the spending also has
 // a copy on the phone (App Group) for the shield and as a fallback.
-import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { useSession } from "@/features/auth/session";
 import { loadLocalSpending, saveLocalSpending } from "@/features/spending/local";
@@ -23,11 +23,17 @@ export type SetupStatus = "idle" | "loading" | "ready" | "error";
 type Setup = Data & {
   /** idle: signed out. loading: asking Supabase. error: Supabase could not be reached. */
   status: SetupStatus;
+  /** True while "Try again" is asking Supabase. */
+  retrying: boolean;
   reload: () => void;
   saveSpending: (spending: Spending) => Promise<void>;
   savePickedCount: (count: number) => Promise<void>;
   /** Development sample list only: remember a count for this run without saving it. */
   showPickedCount: (count: number) => void;
+  /**
+   * Saves that the user reached the paywall. Only Supabase is written: the answer is used the
+   * next time the app starts, so the paywall is not pulled away from under the user now.
+   */
   markOnboardingDone: () => Promise<void>;
 };
 
@@ -46,6 +52,7 @@ export function SetupProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id ?? null;
   const [stored, setStored] = useState<Stored>({ ...empty, userId: null, failed: false });
   const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
@@ -55,11 +62,15 @@ export function SetupProvider({ children }: { children: ReactNode }) {
       .then((remote) => {
         // Keep the phone's copy in step with Supabase.
         saveLocalSpending(remote.spending).catch(() => {});
-        if (!cancelled) setStored({ ...remote, userId, failed: false });
+        if (cancelled) return;
+        setStored({ ...remote, userId, failed: false });
+        setRetrying(false);
       })
       .catch(async () => {
         const spending = await loadLocalSpending().catch(() => ({}) as Spending);
-        if (!cancelled) setStored({ ...empty, spending, userId, failed: true });
+        if (cancelled) return;
+        setStored({ ...empty, spending, userId, failed: true });
+        setRetrying(false);
       });
 
     return () => {
@@ -75,31 +86,39 @@ export function SetupProvider({ children }: { children: ReactNode }) {
         ? "error"
         : "ready";
 
-  const patch = (values: Partial<Data>) => setStored((now) => ({ ...now, ...values }));
+  const reload = useCallback(() => {
+    setRetrying(true);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  const saveSpending = useCallback(async (spending: Spending) => {
+    await saveSpendingRemote(spending);
+    await saveLocalSpending(spending).catch(() => {});
+    setStored((now) => ({ ...now, spending }));
+  }, []);
+
+  const savePickedCount = useCallback(async (count: number) => {
+    await savePickedCountRemote(count);
+    setStored((now) => ({ ...now, pickedCount: count }));
+  }, []);
+
+  const showPickedCount = useCallback((count: number) => {
+    setStored((now) => ({ ...now, pickedCount: count }));
+  }, []);
+
+  const markOnboardingDone = useCallback(() => markOnboardingDoneRemote(), []);
 
   const value: Setup = {
     spending: status === "idle" ? empty.spending : stored.spending,
     pickedCount: status === "idle" ? 0 : stored.pickedCount,
     onboardingDone: status === "idle" ? false : stored.onboardingDone,
     status,
-    reload: () => {
-      setStored((now) => ({ ...now, userId: null }));
-      setAttempt((n) => n + 1);
-    },
-    saveSpending: async (spending) => {
-      await saveSpendingRemote(spending);
-      await saveLocalSpending(spending).catch(() => {});
-      patch({ spending });
-    },
-    savePickedCount: async (count) => {
-      await savePickedCountRemote(count);
-      patch({ pickedCount: count });
-    },
-    showPickedCount: (count) => patch({ pickedCount: count }),
-    markOnboardingDone: async () => {
-      await markOnboardingDoneRemote();
-      patch({ onboardingDone: true });
-    },
+    retrying,
+    reload,
+    saveSpending,
+    savePickedCount,
+    showPickedCount,
+    markOnboardingDone,
   };
 
   return <SetupContext value={value}>{children}</SetupContext>;

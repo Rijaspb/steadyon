@@ -25,7 +25,7 @@ Nothing is built yet beyond a basic setup. v1 includes everything below.
 ### Main features
 
 1. **Sign in** with Apple or Google only. No email and password.
-2. **Onboarding** (one question per screen; newly created accounts only, returning users go to the dashboard, see `features/auth/is-new-user.ts`):
+2. **Onboarding** (one question per screen; shown until the user reaches the paywall; then `profiles.onboarding_done_at` is set and, on later starts, signed-in users go to Home, see `features/setup/route.ts`):
    - Which apps tempt you (what the app is for), then "Private by design" (what stays on the phone; "Read our privacy policy" is a placeholder until the policy exists), then Apple's app picker.
    - Add your spending: shows how many apps were picked, then asks "What do you spend on?" (chips: takeaway, shopping, games; at least one). Each ticked chip gets a card with what you usually spend a month and what to be nudged at, in whole pounds. The categories come from the user, not from the picker. This replaces the old "rough monthly spend" and "monthly limit" steps.
    - Add what you spend in seconds (how to add an order: screenshot, or type it in).
@@ -143,8 +143,9 @@ Add unit tests for the matching code with real-looking sample text (Monzo, Starl
 - The app reads and writes the user's own `profiles` and `orders` **directly through Supabase**. Row-level security makes sure users only see their own rows.
 - `orders` columns: `id`, `user_id`, `merchant`, `amount_pence`, `ordered_at`, `source` (`'manual'` or `'screenshot'`), `category` (`'takeaway'`, `'shopping'` or `'other'`).
 - Monthly totals come from `supabase.rpc('month_totals')`, never by adding up on the server. Months use UK time.
-- Categories in code are `takeaway`, `shopping`, `games` (`features/categories.ts`), plus `other` for orders. When Supabase is connected, the `orders.category` check constraint (and `month_totals()` users) must allow `'games'`: write that as new SQL then.
-- The spending from "Add your spending" stays on the phone, in the App Group, as `steadyon-spending` (`{ takeaway: { usualPounds, nudgeAtPounds }, … }`, only the ticked categories), always through `features/spending/store.ts`, so it can move to Supabase later.
+- Categories in code are `takeaway`, `shopping`, `games` (`features/categories.ts`), plus `other` for orders. The `orders.category` check already allows `'games'` (`supabase/setup.sql`).
+- The setup (spending from "Add your spending", the picked-apps count, `onboarding_done_at`) lives in Supabase and is loaded once after sign-in by `features/setup/provider.tsx` (`useSetup()`); screens never read it any other way. Spending is in `category_limits` (whole pence), the count in `profiles.picked_apps_count`. **Only counts, categories and amounts are stored, never app names or the picker selection.** A copy of the spending is kept on the phone in the App Group as `steadyon-spending` (`{ takeaway: { usualPounds, nudgeAtPounds }, … }`, only the ticked categories, via `features/spending/local.ts`) for the shield and as a fallback; Supabase is the source of truth.
+- Routing (`features/setup/route.ts`, used by `_layout.tsx` and `index.tsx`): signed out → welcome; setup could not be loaded → the "We couldn't load your setup" screen (Try again, Sign out; never onboarding by mistake); `onboarding_done_at` set → Home; otherwise onboarding. Reaching the paywall writes `onboarding_done_at` to Supabase only; the app uses it on the next start, so the paywall is not pulled away mid-session. The paywall stays reachable for any signed-in user. The paid check comes later.
 - After any order is saved, edited or deleted, the app gets new totals and rewrites the shield text in the App Group, e.g. "£86 on takeaways and £40 on shopping in December. Still ordering?". Leave out a category with £0.
 
 ### Database (Supabase SQL)
@@ -159,6 +160,9 @@ create table public.profiles (
     default encode(extensions.gen_random_bytes(16), 'hex'),
   monthly_limit_pence integer not null default 0
     check (monthly_limit_pence >= 0),
+  picked_apps_count integer not null default 0
+    check (picked_apps_count >= 0),
+  onboarding_done_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -172,9 +176,18 @@ create table public.orders (
   source text not null default 'manual'
     check (source in ('manual', 'screenshot')),
   category text not null default 'takeaway'
-    check (category in ('takeaway', 'shopping', 'other'))
+    check (category in ('takeaway', 'shopping', 'games', 'other'))
 );
 create index on public.orders (user_id, ordered_at desc);
+
+-- Category limits: usual spend and nudge amount per category, whole pence
+create table public.category_limits (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  category text not null check (category in ('takeaway', 'shopping', 'games')),
+  usual_pence integer not null check (usual_pence >= 0),
+  nudge_at_pence integer not null check (nudge_at_pence > 0),
+  primary key (user_id, category)
+);
 
 -- This month's totals per category (UK time), for the signed-in user only
 create function public.month_totals()
@@ -202,11 +215,15 @@ create table public.subscriptions (
 alter table public.profiles enable row level security;
 alter table public.orders enable row level security;
 alter table public.subscriptions enable row level security;
+alter table public.category_limits enable row level security;
 
 create policy "own profile" on public.profiles for all
   using (auth.uid() = id) with check (auth.uid() = id);
 
 create policy "own orders" on public.orders for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "own category limits" on public.category_limits for all
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Read only. No insert/update/delete policy on purpose.

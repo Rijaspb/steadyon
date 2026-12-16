@@ -1,10 +1,13 @@
 import { Redirect } from "expo-router";
 
-import { isNewUser } from "@/features/auth/is-new-user";
 import { useSession } from "@/features/auth/session";
+import { useSetup } from "@/features/setup/provider";
+import { placeFor } from "@/features/setup/route";
+
+const paths = { welcome: "/welcome", retry: "/setup-error", home: "/home", onboarding: "/apps" } as const;
 
 export default function Index() {
   const { session } = useSession();
-  if (!session) return <Redirect href="/welcome" />;
-  return <Redirect href={isNewUser(session) ? "/apps" : "/home"} />;
+  const { status, onboardingDone } = useSetup();
+  return <Redirect href={paths[placeFor(session, status, onboardingDone)]} />;
 }

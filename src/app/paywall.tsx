@@ -1,7 +1,7 @@
 // UI only. No purchases yet: every action except Sign out says "Coming soon".
 // It must always show Sign out, Restore purchases and Delete my account (AGENTS.md).
 import { router, Stack } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,7 +25,12 @@ const startTrial = () => (__DEV__ ? router.replace("/home") : comingSoon());
 export default function Paywall() {
   const insets = useSafeAreaInsets();
   const [planId, setPlanId] = useState(defaultPlan);
-  const { spending: saved, pickedCount: count } = useSetup();
+  const { spending: saved, pickedCount: count, onboardingDone, markOnboardingDone } = useSetup();
+
+  // Reaching the paywall finishes onboarding: next time the app starts it opens on Home.
+  useEffect(() => {
+    if (!onboardingDone) markOnboardingDone().catch(() => {});
+  }, [onboardingDone, markOnboardingDone]);
   const plan = planById(planId);
 
   // What is typed right now first; after the app was closed, what was saved.

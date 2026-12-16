@@ -3,9 +3,9 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
-import { isNewUser } from "@/features/auth/is-new-user";
 import { SessionProvider, useSession } from "@/features/auth/session";
-import { SetupProvider } from "@/features/setup/provider";
+import { SetupProvider, useSetup } from "@/features/setup/provider";
+import { placeFor } from "@/features/setup/route";
 import { fonts } from "@/theme/fonts";
 
 import "../global.css";
@@ -25,8 +25,10 @@ export default function RootLayout() {
 function Screens() {
   const [loaded, error] = useFonts(fonts);
   const { session, loading } = useSession();
+  const { status, onboardingDone } = useSetup();
+  // Wait for the fonts, the saved session, and (when signed in) the saved setup.
   // If a font fails to load, carry on with the system font.
-  const ready = (loaded || error !== null) && !loading;
+  const ready = (loaded || error !== null) && !loading && status !== "loading";
 
   useEffect(() => {
     if (ready) SplashScreen.hide();
@@ -34,29 +36,42 @@ function Screens() {
 
   if (!ready) return null;
 
-  const isNew = session !== null && isNewUser(session);
-  const isReturning = session !== null && !isNew;
+  // Where the user belongs. When a group locks (sign-in, sign-out, setup loaded), `redirectTo`
+  // moves them there.
+  const place = placeFor(session, status, onboardingDone);
+  const home = {
+    welcome: "(auth)/welcome",
+    retry: "setup-error",
+    home: "(tabs)",
+    onboarding: "(onboarding)/apps",
+  }[place];
+  const signedIn = session !== null && status === "ready";
 
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      {/* When a group locks (sign-in or sign-out), `redirectTo` moves the user on. */}
-      <Stack.Protected guard={!session} redirectTo={isNew ? "(onboarding)/apps" : "(tabs)"}>
+      <Stack.Protected guard={place === "welcome"} redirectTo={home}>
         <Stack.Screen name="(auth)/welcome" />
       </Stack.Protected>
+      <Stack.Protected guard={place === "retry"} redirectTo={home}>
+        <Stack.Screen name="setup-error" />
+      </Stack.Protected>
+      {/* The paywall is last in onboarding but must stay reachable once onboarding is done. */}
+      <Stack.Protected guard={signedIn} redirectTo={home}>
+        <Stack.Screen name="paywall" />
+      </Stack.Protected>
       {/* In development, any signed-in user can open onboarding to try it. */}
-      <Stack.Protected guard={isNew || (__DEV__ && isReturning)} redirectTo="(auth)/welcome">
+      <Stack.Protected guard={place === "onboarding" || (__DEV__ && signedIn)} redirectTo={home}>
         <Stack.Screen name="(onboarding)/apps" />
         <Stack.Screen name="(onboarding)/privacy" />
         <Stack.Screen name="(onboarding)/pick-apps" />
         <Stack.Screen name="(onboarding)/spending" />
         <Stack.Screen name="(onboarding)/add-order" />
         <Stack.Screen name="(onboarding)/nudge" />
-        <Stack.Screen name="paywall" />
       </Stack.Protected>
       {/* In development, "Start free trial" lets any signed-in user in. Before release this must
           become the real "payment succeeded" step (see AGENTS.md). */}
-      <Stack.Protected guard={isReturning || (__DEV__ && session !== null)} redirectTo="(auth)/welcome">
+      <Stack.Protected guard={place === "home" || (__DEV__ && signedIn)} redirectTo={home}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="add-or-change"

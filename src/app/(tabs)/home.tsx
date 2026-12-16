@@ -18,7 +18,6 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { spending: saved, status } = useSetup();
   const loading = status === "loading";
-  const failed = status === "error";
   // Development only: show the numbers from the design instead of the first-day state.
   const [sample, setSample] = useState(false);
 
@@ -41,9 +40,7 @@ export default function Home() {
 
         <MonthCard totals={totals} />
 
-        {failed ? (
-          <Text tone="danger">We couldn’t load your nudge amounts. Please restart the app.</Text>
-        ) : loading ? (
+        {loading ? (
           <Text tone="text-muted" accessibilityRole="progressbar" accessibilityLabel="Loading">
             Loading…
           </Text>

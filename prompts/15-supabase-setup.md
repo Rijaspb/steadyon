@@ -75,7 +75,7 @@ You test on the iPhone:
 
 ## Report (filled in after building)
 
-- What changed:
-- What was checked:
-- What was not checked / user must test:
-- Differences from the plan:
+- What changed: new `features/setup/` (remote.ts, provider.tsx, route.ts), `setup-error.tsx` screen, `_layout.tsx` and `index.tsx` route by `onboarding_done_at`, the paywall writes it, Home/nudge/paywall/pop-up/spending/picker read and write through `useSetup()`, `spending/store*` became `local*`, `is-new-user.ts` and `picked-count.ts` removed, `supabase/setup.sql`, AGENTS.md.
+- What was checked: `tsc`, lint, iPhone bundle export; headless browser with a fake session (Supabase refuses): retry screen shows, Try again stays on it, Sign out returns to welcome. You tested step A on the iPhone (rows saved, unticking removes the row, Home after restart).
+- What was not checked / user must test: step B on the iPhone with a real session (see the test list); the paywall writing `onboarding_done_at`.
+- Differences from the plan: `onboarding_done_at` replaces the "has setup" check (your answer 4); reaching the paywall writes it to Supabase only, and routing uses it on the next start (otherwise the paywall would be removed from under the user in production); the paywall is in its own route group so it stays reachable after onboarding is done.
