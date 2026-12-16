@@ -1,5 +1,6 @@
 // "Type it in": shop, amount, date and category. Saves one order (source "manual").
-import { router, Stack } from "expo-router";
+// With an `id` it edits that order instead, and can delete it.
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import {
   Alert as NativeAlert,
@@ -15,30 +16,44 @@ import { Chip } from "@/components/chip";
 import { StepHeader } from "@/components/step-header";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
+import { TextLink } from "@/components/text-link";
 import { categories, categoryById, type CategoryId } from "@/features/categories";
 import { useOrders } from "@/features/orders/provider";
 import { findMerchant, suggestMerchants } from "@/features/scan/merchants";
 import { useSetup } from "@/features/setup/provider";
 
-import { dayBefore, orderedAtFor, parseUkDate, ukDay } from "./dates";
-import { amountProblem, cleanAmount, parsePence } from "./money";
+import { dayBefore, orderedAtFor, parseUkDate, toUkDateText, ukDay } from "./dates";
+import { amountProblem, cleanAmount, parsePence, penceToText } from "./money";
 
 type DayChoice = "today" | "yesterday" | "other";
 
 export function OrderFormScreen() {
   const insets = useSafeAreaInsets();
-  const { addOrder, hasDuplicate } = useOrders();
+  const { addOrder, updateOrder, deleteOrder, hasDuplicate, recent } = useOrders();
   const { spending } = useSetup();
 
-  const [shop, setShop] = useState("");
-  const [amount, setAmount] = useState("");
-  const [dayChoice, setDayChoice] = useState<DayChoice>("today");
-  const [otherDay, setOtherDay] = useState("");
-  const [category, setCategory] = useState<CategoryId | null>(null);
+  // With an id this edits that order (found in the latest orders on Home).
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const editing = id !== undefined;
+  const existing = editing ? recent.find((o) => o.id === id) : undefined;
+  const existingDay = existing ? ukDay(existing.orderedAt) : null;
+  const todayNow = ukDay(new Date());
+
+  const [shop, setShop] = useState(existing?.merchant ?? "");
+  const [amount, setAmount] = useState(existing ? penceToText(existing.amountPence) : "");
+  const [dayChoice, setDayChoice] = useState<DayChoice>(
+    !existingDay || existingDay === todayNow ? "today" : existingDay === dayBefore(todayNow) ? "yesterday" : "other",
+  );
+  const [otherDay, setOtherDay] = useState(
+    existingDay && existingDay !== todayNow && existingDay !== dayBefore(todayNow) ? toUkDateText(existingDay) : "",
+  );
+  const [category, setCategory] = useState<CategoryId | null>(
+    existing && existing.category !== "other" ? existing.category : null,
+  );
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"save" | "delete" | null>(null);
   // The known shop the category was last filled in for, so typing more does not undo the user's choice.
-  const filledFor = useRef<string | null>(null);
+  const filledFor = useRef<string | null>(existing ? (findMerchant(existing.merchant)?.name ?? null) : null);
 
   const onShop = (text: string) => {
     setShop(text);
@@ -78,9 +93,16 @@ export function OrderFormScreen() {
 
   const save = async () => {
     if (!valid || pence === null || category === null || day === null) return;
-    setFailed(false);
+    setFailed(null);
     setSaving(true);
     try {
+      if (editing && id) {
+        // Keep the original time if the day was not changed.
+        const orderedAt = existing && day === existingDay ? existing.orderedAt : orderedAtFor(day);
+        await updateOrder(id, { merchant: name, amountPence: pence, orderedAt, category });
+        router.back();
+        return;
+      }
       if (await hasDuplicate(name, pence, day)) {
         setSaving(false);
         NativeAlert.alert("Looks like you already added this. Add it again?", undefined, [
@@ -91,25 +113,62 @@ export function OrderFormScreen() {
       }
       await write(name, pence, category, day);
     } catch {
-      setFailed(true);
+      setFailed("save");
+      setSaving(false);
+    }
+  };
+
+  const confirmDelete = () =>
+    NativeAlert.alert("Are you sure?", "This order will be removed.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete order", style: "destructive", onPress: () => void remove() },
+    ]);
+
+  const remove = async () => {
+    if (!id) return;
+    setFailed(null);
+    setSaving(true);
+    try {
+      await deleteOrder(id);
+      router.back();
+    } catch {
+      setFailed("delete");
       setSaving(false);
     }
   };
 
   const write = async (merchant: string, amountPence: number, chosen: CategoryId, chosenDay: string) => {
-    setFailed(false);
+    setFailed(null);
     setSaving(true);
     try {
       await addOrder({ merchant, amountPence, orderedAt: orderedAtFor(chosenDay), category: chosen });
       router.back();
     } catch {
       // Keep everything the user typed.
-      setFailed(true);
+      setFailed("save");
       setSaving(false);
     }
   };
 
   const suggestions = suggestMerchants(shop);
+
+  if (editing && !existing) {
+    return (
+      <View
+        className="flex-1 justify-center gap-6 bg-surface px-6"
+        style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 24) }}
+      >
+        <Stack.Screen options={{ headerShown: false }} />
+        <View className="gap-3">
+          <Text variant="hero" accessibilityRole="header">
+            We couldn’t find that order
+          </Text>
+          <Text tone="text-muted">It may have been deleted already.</Text>
+        </View>
+        <Button title="Back to Home" onPress={() => router.back()} />
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
@@ -127,9 +186,11 @@ export function OrderFormScreen() {
         >
           <View className="gap-3 pt-8 pb-4">
             <Text variant="hero" accessibilityRole="header">
-              Type it in
+              {editing ? "Edit order" : "Type it in"}
             </Text>
-            <Text tone="text-muted">Add an order you made. It stays between you and us.</Text>
+            <Text tone="text-muted">
+              {editing ? "Change it, or delete it." : "Add an order you made. It stays between you and us."}
+            </Text>
           </View>
 
           <View className="gap-6 pb-6">
@@ -231,9 +292,14 @@ export function OrderFormScreen() {
 
         <View className="gap-3 pt-3">
           {failed ? (
-            <Alert tone="error" message="We couldn’t save that. Please try again." onClose={() => setFailed(false)} />
+            <Alert
+              tone="error"
+              message={failed === "delete" ? "We couldn’t delete that. Please try again." : "We couldn’t save that. Please try again."}
+              onClose={() => setFailed(null)}
+            />
           ) : null}
-          <Button title="Save order" disabled={!valid} loading={saving} onPress={save} />
+          <Button title={editing ? "Save changes" : "Save order"} disabled={!valid} loading={saving} onPress={save} />
+          {editing ? <TextLink danger strong title="Delete order" disabled={saving} onPress={confirmDelete} /> : null}
         </View>
       </View>
     </KeyboardAvoidingView>

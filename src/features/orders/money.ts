@@ -28,3 +28,10 @@ export function amountProblem(text: string): string {
   if (pence > MAX_PENCE) return "That looks too high. Check the amount.";
   return "";
 }
+
+/** Pence back into what the amount field shows: 2460 is "24.60", 1200 is "12". */
+export function penceToText(pence: number): string {
+  const pounds = Math.floor(pence / 100);
+  const rest = pence % 100;
+  return rest === 0 ? String(pounds) : `${pounds}.${String(rest).padStart(2, "0")}`;
+}

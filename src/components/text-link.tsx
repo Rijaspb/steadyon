@@ -6,8 +6,9 @@ import { Text } from "./text";
 export function TextLink({
   title,
   strong = false,
+  danger = false,
   ...props
-}: Omit<PressableProps, "children"> & { title: string; strong?: boolean }) {
+}: Omit<PressableProps, "children"> & { title: string; strong?: boolean; danger?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -18,7 +19,7 @@ export function TextLink({
     >
       <Text
         variant={strong ? "label" : "caption"}
-        tone={strong ? "secondary" : "text-muted"}
+        tone={danger ? "danger" : strong ? "secondary" : "text-muted"}
         className="text-center"
       >
         {title}

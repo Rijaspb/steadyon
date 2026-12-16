@@ -1,5 +1,4 @@
 import { router } from "expo-router";
-import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,8 +8,6 @@ import { FirstOrderCard } from "@/components/first-order-card";
 import { MonthCard } from "@/components/month-card";
 import { OrderRow } from "@/components/order-row";
 import { Text } from "@/components/text";
-import { Toggle } from "@/components/toggle";
-import { sampleMonth, sampleOrders, sampleSpending, sampleSpent } from "@/features/home/sample";
 import { monthTotals, type HomeOrder } from "@/features/home/totals";
 import { orderWhen } from "@/features/orders/dates";
 import { useOrders } from "@/features/orders/provider";
@@ -21,16 +18,13 @@ export default function Home() {
   const { spending: saved, status } = useSetup();
   const real = useOrders();
   const loading = status === "loading" || real.status === "loading";
-  // Development only: show the numbers from the design instead of the first-day state.
-  const [sample, setSample] = useState(false);
-
-  const showSample = __DEV__ && sample;
-  const totals = showSample
-    ? monthTotals(sampleSpending, sampleSpent, sampleMonth)
-    : monthTotals(saved, real.month.byCategory, real.month);
-  const orders: HomeOrder[] = showSample
-    ? sampleOrders
-    : real.recent.map((o) => ({ id: o.id, merchant: o.merchant, when: orderWhen(o.orderedAt), amountPence: o.amountPence }));
+  const totals = monthTotals(saved, real.month.byCategory, real.month);
+  const orders: HomeOrder[] = real.recent.map((o) => ({
+    id: o.id,
+    merchant: o.merchant,
+    when: orderWhen(o.orderedAt),
+    amountPence: o.amountPence,
+  }));
 
   return (
     <View className="flex-1 bg-surface">
@@ -56,7 +50,7 @@ export default function Home() {
           totals.categories.map((item) => <CategoryCard key={item.id} item={item} />)
         )}
 
-        {!showSample && real.status === "error" ? (
+        {real.status === "error" ? (
           <View className="gap-3">
             <Text tone="danger">We couldn’t load your orders.</Text>
             <Button variant="secondary" title="Try again" loading={real.retrying} onPress={real.reload} />
@@ -64,7 +58,7 @@ export default function Home() {
         ) : null}
 
         {/* The first-day card shows only while there are no orders this month. */}
-        {totals.orderCount === 0 && !(real.status === "error" && !showSample) ? <FirstOrderCard /> : null}
+        {totals.orderCount === 0 && real.status !== "error" ? <FirstOrderCard /> : null}
 
         {orders.length > 0 ? (
           <View className="pt-2">
@@ -72,19 +66,18 @@ export default function Home() {
               Recent orders
             </Text>
             {orders.map((order, i) => (
-              <OrderRow key={order.id} order={order} divider={i < orders.length - 1} />
+              <OrderRow
+                key={order.id}
+                order={order}
+                divider={i < orders.length - 1}
+                onPress={() => router.push({ pathname: "/log-order", params: { id: order.id } })}
+              />
             ))}
           </View>
         ) : null}
 
         {__DEV__ ? (
-          <View className="gap-3 pt-6">
-            <View className="flex-row items-center justify-between gap-4 px-1">
-              <Text tone="text-muted" className="shrink">
-                Show sample data (development only)
-              </Text>
-              <Toggle label="Show sample data" value={sample} onValueChange={setSample} />
-            </View>
+          <View className="pt-6">
             <Button variant="secondary" title="Try onboarding (development only)" onPress={() => router.push("/apps")} />
           </View>
         ) : null}

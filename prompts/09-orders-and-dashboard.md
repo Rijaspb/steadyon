@@ -110,7 +110,14 @@ You test on the iPhone:
 - What was checked: `tsc`, lint, iPhone bundle export; a throwaway script on money parsing (12.50, 12.5, .5, 19.99, too high, zero, junk), typed dates (day first, 31 Feb, month 13, 2-digit year) and the stored time: all as expected. A fake session cannot reach the form, so no browser check of the form.
 - Not checked: saving, the duplicate question, the failure message and the category rules on a real account (you test).
 
-- What changed (final):
-- What was checked (final):
-- What was not checked / user must test (final):
-- Differences from the plan:
+### Step 3 (16 December 2026): Edit, delete, clean up
+- What changed: tapping a recent order opens `log-order?id=…` (the same page, "Edit order", "Save changes", **Delete order** with "Are you sure?"); `updateOrder` / `deleteOrder` in the provider reload and refresh the phone copy; the original time is kept if the day is not changed; the duplicate question is asked for new orders only; the sample switch and `features/home/sample.ts` are removed (the development-only "Try onboarding" button stays); `TextLink` gained a `danger` look; `OrderRow` is tappable; AGENTS.md updated.
+- What was checked: `tsc`, lint, iPhone bundle export; a throwaway script on amount-to-text and date-to-text round trips: all as expected.
+- Tested by you on the iPhone (16 December 2026): edit, change category, cancel delete, real delete, first-day card returns, sample switch gone.
+
+## Report (final)
+
+- What changed: Home reads real totals and the latest orders (`OrdersProvider`, `month_totals()`); "Type it in" saves orders; recent orders can be edited and deleted; the phone copy `steadyon-month` is kept in step; the sample switch is gone; `features/scan/merchants.ts` exists for the screenshot plan; AGENTS.md updated.
+- What was checked: after each step `tsc`, lint, iPhone bundle export, and throwaway scripts on the plain functions (merchant matching, UK dates, totals, money, typed dates). You tested steps 1, 2 and 3 on the iPhone.
+- What was not checked: failure messages with no connection; the App Group copy `steadyon-month` was never read back on a device; the reload when the app returns to the front after a month change.
+- Differences from the plan: none.

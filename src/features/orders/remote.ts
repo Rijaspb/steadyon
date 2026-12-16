@@ -84,3 +84,25 @@ export async function hasDuplicateOrder(merchant: string, amountPence: number, d
   if (error) throw error;
   return data.some((row) => ukDay(row.ordered_at) === day);
 }
+
+/** Changes the shop, amount, date or category of an order. The source stays as it was. */
+export async function updateOrderRemote(id: string, order: NewOrder): Promise<void> {
+  const { data, error } = await requireSupabase()
+    .from("orders")
+    .update({
+      merchant: order.merchant,
+      amount_pence: order.amountPence,
+      ordered_at: order.orderedAt,
+      category: order.category,
+    })
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  if (data.length === 0) throw new Error("That order was not found.");
+}
+
+export async function deleteOrderRemote(id: string): Promise<void> {
+  const { data, error } = await requireSupabase().from("orders").delete().eq("id", id).select("id");
+  if (error) throw error;
+  if (data.length === 0) throw new Error("That order was not found.");
+}

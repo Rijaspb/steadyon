@@ -31,15 +31,15 @@ Nothing is built yet beyond a basic setup. v1 includes everything below.
    - Add what you spend in seconds (how to add an order: screenshot, or type it in).
    - How the nudge works (a picture of the shield, built from the user's own ticked categories and amounts; real Apple shields only allow an icon, a title, one short line, two buttons and colours). "How we count it" is the name of the add-what-you-spend page. After it comes the paywall, which has no dash and must always show Sign out, Restore purchases and Delete my account. The paywall ("You're all set") is UI only for now: it shows the ticked categories with "nudge at £X" and "N apps picked" (never app names), the trial end date, and Yearly (default, Save 48%) and Monthly cards. Prices and trial length live in `features/paywall/offer.ts`; later they must come from the App Store through RevenueCat. Sign out works; every other action shows "Coming soon".
 - **DEVELOPMENT ONLY:** "Start free trial" goes to Home (`paywall.tsx`, `startTrial`), and `_layout.tsx` lets any signed-in user into `(tabs)` when `__DEV__`. **Both must be replaced by the real "payment succeeded" step before release, so nobody can skip the paywall.** In production the button shows "Coming soon" and only returning users reach Home.
-- Home (`(tabs)/home.tsx`) uses a floating bar (`components/floating-bar.tsx`), the saved categories and nudge amounts (spent is £0 until orders exist), and says "nudge", never "limit". "Nudge reached" uses the amber colours (`amber`, `amber-text`). The progress ring is plain views (`components/ring.tsx`, no drawing library). The "Show sample data" switch is `__DEV__` only.
+- Home (`(tabs)/home.tsx`) uses a floating bar (`components/floating-bar.tsx`), the saved categories and nudge amounts (spent comes from the orders), and says "nudge", never "limit". "Nudge reached" uses the amber colours (`amber`, `amber-text`). The progress ring is plain views (`components/ring.tsx`, no drawing library).
 - **Shield check (before release):** Apple's picker returns a category token when a whole category counts as picked (the user ticked the category row, or only one app of that category is installed). With `includeEntireCategory=true` (kept on, do not turn it off) it then also returns that category's apps as application tokens; the setting works from category to apps and is not what adds a category when someone ticks one app. When the shield is built, decide whether to shield the application tokens only or the category tokens too: a category token also covers apps installed later and apps in that category the user did NOT pick. Test on the iPhone: pick one app, keep another app of that category unpicked, open both; only the picked one may show the shield unless we deliberately choose category shielding. See `prompts/08-app-picker.md`.
 - The stored picked-apps number is the count of applications only (`pickedAppCount`); screens show "N apps picked" from one helper (`features/apps/picked.ts`, `use-picked-summary.ts`); only categories or websites picked says "N picked"; the picker page itself keeps Apple's full wording ("2 apps and 1 category selected").
 - "Add or change apps" and "Change your amounts" in the plus pop-up reuse the onboarding screens in edit mode (`features/apps/pick-apps-screen.tsx`, `features/spending/spending-screen.tsx`, routes `edit-apps` and `edit-amounts`): "Save", no dashes, back discards, and editing never changes `onboarding_done_at`. Apple's picker saves every tick at once, so leaving the apps page without saving puts back a snapshot of the earlier selection (`snapshotSelection` / `restoreSelection` in `features/apps/screen-time`). Saving writes the count (never names) to `profiles.picked_apps_count` and refreshes the shield's data (the picker's App Group selection and the spending copy).
 - Settings (`(tabs)/settings.tsx`) is UI only: Sign out really signs out; Delete my account asks "Are you sure?" and then shows "Coming soon" (deletes nothing yet, must be real before release: Apple requires it); Manage subscription, Restore purchases and Terms and privacy policy show "Coming soon". The plus opens the `add-or-change` sheet, also "Coming soon" for all four options.
 3. **Paywall** after onboarding: 7-day free trial, then **£3.99/month** or **£24.99/year**. Highlight the yearly plan as the default choice: "£24.99/year, just £2.08/month, save 48%". Uses RevenueCat.
-4. **Dashboard**: total spent this month, progress bar against the limit, "Log an order" button, list of recent orders.
-5. **Settings**: change limit, change apps, manage subscription, privacy policy, sign out, **delete my account** (Apple requires this).
-6. **Log an order by typing**: pick the shop, type the amount, save (`source = 'manual'`).
+4. **Home**: total spent this month, a ring and "left before your nudges", one card per set-up category (spent against its nudge amount, amber "Nudge reached"), the plus button, and the latest orders.
+5. **Settings**: manage subscription, privacy policy, sign out, **delete my account** (Apple requires this).
+6. **Type an order in** ("Type it in", page `log-order`): shop (suggestions from `features/scan/merchants.ts`, free typing allowed), amount in pounds (saved as whole pence, above £0, at most £10,000), date (Today, Yesterday, or a typed `DD/MM/YYYY`; never in the future; another day is stored at 12:00 UTC), and category (chips Takeaways, Shopping, Games & in-app; a known shop pre-selects it, an unknown shop needs a chip; the form never creates `other`). Saves with `source = 'manual'`; a failure keeps what was typed; a same shop + amount + UK day asks "Looks like you already added this. Add it again?". Tapping a recent order opens the same page to edit it, with **Delete order** (asks "Are you sure?").
 7. **Add an order from a screenshot** (details below).
 
 ### Add an order from a screenshot
@@ -48,7 +48,7 @@ The user picks a screenshot (from a banking app, Uber Eats order page, receipt, 
 
 Flow:
 
-1. On the dashboard or in the "Log an order" sheet, the user taps **"Add from screenshot"**.
+1. On Home or in the plus pop-up, the user taps **"Add from screenshot"**.
 2. The user picks one screenshot from their photos.
 3. The app reads the text on the phone (on-device text recognition, see below).
 4. The app looks for known shop names and £ amounts (see "Shop matching" below).
@@ -144,8 +144,9 @@ Add unit tests for the matching code with real-looking sample text (Monzo, Starl
 ### Where data lives
 
 - The app reads and writes the user's own `profiles` and `orders` **directly through Supabase**. Row-level security makes sure users only see their own rows.
-- `orders` columns: `id`, `user_id`, `merchant`, `amount_pence`, `ordered_at`, `source` (`'manual'` or `'screenshot'`), `category` (`'takeaway'`, `'shopping'` or `'other'`).
-- Monthly totals come from `supabase.rpc('month_totals')`, never by adding up on the server. Months use UK time.
+- `orders` columns: `id`, `user_id`, `merchant`, `amount_pence`, `ordered_at`, `source` (`'manual'` or `'screenshot'`), `category` (`'takeaway'`, `'shopping'`, `'games'` or `'other'`).
+- Monthly totals come from `supabase.rpc('month_totals')`, never by adding up on the server. Months use UK time. Home gets them, and the latest 10 orders, from `features/orders/provider.tsx` (`useOrders()`), which reloads after every add, edit or delete and when the app returns to the front. "This month" counts every category; the ring, "left before your nudges" and the bars use only the set-up categories. The first-day card shows only when there are no orders this month.
+- The phone copy `steadyon-month` in the App Group (`{ month, spentPence per category, orderCount }`, via `features/orders/local.ts`) is rewritten after every load and change: amounts, categories and the month only, never shop names or app names. The shield text is built from it when the shield is built.
 - Categories in code are `takeaway`, `shopping`, `games` (`features/categories.ts`), plus `other` for orders. The `orders.category` check already allows `'games'` (`supabase/setup.sql`).
 - The setup (spending from "Add your spending", the picked-apps count, `onboarding_done_at`) lives in Supabase and is loaded once after sign-in by `features/setup/provider.tsx` (`useSetup()`); screens never read it any other way. Spending is in `category_limits` (whole pence), the count in `profiles.picked_apps_count`. **Only counts, categories and amounts are stored, never app names or the picker selection.** A copy of the spending is kept on the phone in the App Group as `steadyon-spending` (`{ takeaway: { usualPounds, nudgeAtPounds }, … }`, only the ticked categories, via `features/spending/local.ts`) for the shield and as a fallback; Supabase is the source of truth.
 - Routing (`features/setup/route.ts`, used by `_layout.tsx` and `index.tsx`): signed out → welcome; setup could not be loaded → the "We couldn't load your setup" screen (Try again, Sign out; never onboarding by mistake); `onboarding_done_at` set → Home; otherwise onboarding. Reaching the paywall writes `onboarding_done_at` to Supabase only; the app uses it on the next start, so the paywall is not pulled away mid-session. The paywall stays reachable for any signed-in user. The paid check comes later.
@@ -277,7 +278,7 @@ src/
     paywall.tsx
     (tabs)/home.tsx       # Home (the root index.tsx only redirects)
     (tabs)/settings.tsx
-    log-order.tsx         # sheet: type an order
+    log-order.tsx         # page: type an order in, or edit one (with an id)
     scan/confirm.tsx      # screenshot confirm screen
   features/
     scan/                 # screenshot reading: ocr.ts, merchants.ts, parse.ts, tests

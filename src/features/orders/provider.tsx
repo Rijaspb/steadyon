@@ -6,7 +6,15 @@ import { AppState, Platform } from "react-native";
 import { useSession } from "@/features/auth/session";
 
 import { saveLocalMonth } from "./local";
-import { fetchMonthSpent, fetchRecentOrders, hasDuplicateOrder, insertOrder, type NewOrder } from "./remote";
+import {
+  deleteOrderRemote,
+  fetchMonthSpent,
+  fetchRecentOrders,
+  hasDuplicateOrder,
+  insertOrder,
+  updateOrderRemote,
+  type NewOrder,
+} from "./remote";
 import { noSpending, type MonthSpent, type Order } from "./types";
 import { ukMonth } from "./dates";
 
@@ -25,6 +33,10 @@ type Orders = {
   reload: () => void;
   /** Saves a typed order, then reloads the totals and the list so Home is right straight away. */
   addOrder: (order: NewOrder) => Promise<void>;
+  /** Changes an order, then reloads like `addOrder`. */
+  updateOrder: (id: string, order: NewOrder) => Promise<void>;
+  /** Deletes an order, then reloads like `addOrder`. */
+  deleteOrder: (id: string) => Promise<void>;
   /** Is there already an order with the same shop, amount and UK day? */
   hasDuplicate: (merchant: string, amountPence: number, day: string) => Promise<boolean>;
 };
@@ -86,10 +98,11 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, [userId]);
 
-  const addOrder = useCallback(
-    async (order: NewOrder) => {
-      await insertOrder(order);
-      // The order is saved. If looking again fails, the next reload puts Home right.
+  // Make a change, then look again so Home is right straight away. If looking again fails, the
+  // change is still saved and the next reload puts Home right.
+  const changeThenReload = useCallback(
+    async (change: () => Promise<void>) => {
+      await change();
       try {
         const { month, recent } = await loadAll();
         setStored({ userId, failed: false, month, recent });
@@ -99,6 +112,13 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     },
     [userId],
   );
+
+  const addOrder = useCallback((order: NewOrder) => changeThenReload(() => insertOrder(order)), [changeThenReload]);
+  const updateOrder = useCallback(
+    (id: string, order: NewOrder) => changeThenReload(() => updateOrderRemote(id, order)),
+    [changeThenReload],
+  );
+  const deleteOrder = useCallback((id: string) => changeThenReload(() => deleteOrderRemote(id)), [changeThenReload]);
 
   const status: OrdersStatus = !userId
     ? "idle"
@@ -118,6 +138,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       setAttempt((n) => n + 1);
     },
     addOrder,
+    updateOrder,
+    deleteOrder,
     hasDuplicate: hasDuplicateOrder,
   };
 

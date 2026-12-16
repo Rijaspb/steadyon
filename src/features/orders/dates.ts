@@ -64,3 +64,9 @@ export function parseUkDate(text: string): string | null {
 export function orderedAtFor(day: string, now: Date = new Date()): string {
   return day === ukDay(now) ? now.toISOString() : `${day}T12:00:00.000Z`;
 }
+
+/** "2026-12-16" as typed in the UK, "16/12/2026". */
+export function toUkDateText(day: string): string {
+  const [y, m, d] = day.split("-");
+  return `${d}/${m}/${y}`;
+}
