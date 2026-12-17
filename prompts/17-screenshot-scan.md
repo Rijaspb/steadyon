@@ -195,3 +195,10 @@ Test on the iPhone:
 - Not checked: the Swift has not been compiled; the picker and Vision have not run.
 - Differences from the plan: `VNImageRequestHandler(url:)` reads the file directly (less code, and it follows the picture's rotation). `clearPickedImages` returns how many copies it found, which is the "copies left" number. The pattern follows the `definition()` style of expo-secure-store and expo-device (expo-crypto uses a newer style). The picker opens from the pop-up itself, so cancel leaves you there.
 - Tested by you on the iPhone: the build works, no permission question, one real screenshot read correctly, a photo with no text handled. "Copies left" was too easy to miss, so it is now the bottom line (development only). Not reported yet: cancelling the picker, airplane mode.
+
+### Step 3 (16 December 2026): fill in the order form
+
+- What changed: `features/scan/pending.ts`; `app/scan.tsx` now opens the order form (the development result page is gone); the form starts filled in ("Check your order") or empty with the "couldn't read" message; a new order can be `screenshot` or `manual`; editing never changes the source; the pop-up option works outside development; "Copies left" is at the bottom of the form in development; AGENTS.md updated.
+- What was checked: `npm test`, `tsc`, lint, iPhone bundle export; no logging or network call in the module or scan code.
+- Tested by you on the iPhone (17 December 2026): the form fills in, nothing is saved before Save, the source is `screenshot`, a photo with no text gives the empty form.
+- Differences from the plan: an unreadable screenshot that you then type in is saved as `manual`, as nothing came from the picture.

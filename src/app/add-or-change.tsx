@@ -14,8 +14,8 @@ export default function AddOrChange() {
   const picked = usePickedSummary();
 
   const fromScreenshot = async () => {
-    // Development only until the result fills in the order form (plan 17, step 3).
-    if (!__DEV__ || !canScan) return comingSoon();
+    // Expo Go has no text recognition: it needs the development build.
+    if (!canScan) return comingSoon();
     try {
       // Cancelling leaves this pop-up as it was.
       if (await pickScreenshot()) router.replace("/scan");

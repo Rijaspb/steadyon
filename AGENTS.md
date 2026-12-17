@@ -44,23 +44,16 @@ Nothing is built yet beyond a basic setup. v1 includes everything below.
 
 ### Add an order from a screenshot
 
-The user picks a screenshot (from a banking app, Uber Eats order page, receipt, etc.). The app reads the text **on the phone**, finds the shop and the amount, and asks the user to confirm before saving.
+The user picks a screenshot of an order or a payment. The app reads the text **on the phone** and opens the order form already filled in, so the user checks it and taps Save. "Type it in" always stays.
 
 Flow:
 
-1. On Home or in the plus pop-up, the user taps **"Add from screenshot"**.
-2. The user picks one screenshot from their photos.
-3. The app reads the text on the phone (on-device text recognition, see below).
-4. The app looks for known shop names and £ amounts (see "Shop matching" below).
-5. The app shows the **Confirm screen**:
-   - Shop (chips, pre-selected if found)
-   - Amount (number field, pre-filled if found)
-   - Date (pre-filled with today, or the date found in the text)
-   - Buttons: "Save" and "Cancel"
-   - If more than one order is found, show a list with a tick box for each one.
-6. Only after the user taps **Save** do we save the order with `source = 'screenshot'`.
+1. In the plus pop-up, the user taps **"From a screenshot"** and Apple's picker opens (cancel leaves them on the pop-up).
+2. `app/scan.tsx` shows "Reading your screenshot".
+3. The order form (`log-order`) opens as "Check your order" with the shop, amount, date and category that were found; anything not found is empty (the date is today). The form is the confirm screen.
+4. Only **Save order** saves it, with `source = 'screenshot'`. One order per screenshot.
 
-If nothing is found, still open the Confirm screen with empty fields and the message: "We couldn't read this one. Add the details yourself."
+If neither a shop nor an amount was found, the form is empty with "We couldn't read that. Type it in instead." and saves as `manual`. In development, the form shows "Copies left" (temporary copies found after reading; must be 0).
 
 ## Hard rules for screenshots
 
@@ -69,15 +62,15 @@ If nothing is found, still open the Confirm screen with empty fields and the mes
 - **Only save the final result**: shop, amount, date, source. Nothing else from the screenshot.
 - **Never save without the Confirm screen.** The user must always be able to fix a wrong number.
 - Delete any temporary copy of the image after reading it.
-- Ask for photo access only when the user taps "Add from screenshot", not at app start. Use the limited/one-photo picker where possible.
+- Ask for no photo access: Apple's one-photo picker does not need it.
 
 ## On-device text recognition
 
-- Use Apple's Vision text recognition through a React Native / Expo-compatible library.
-- Before adding a library, check: it works with our Expo SDK, it was updated recently, and it supports iOS. Prefer Expo modules first. If none exists, pick a maintained library with a config plugin.
-- This needs native code, so it **will not work in Expo Go**. Test it in the development build (`eas build --profile development --platform ios`).
-- Use `expo-image-picker` to pick the screenshot.
-- On web (browser preview), hide the "Add from screenshot" button. Use `Platform.OS === 'ios'` or `.ios.tsx` / `.web.tsx` files.
+- Apple's Vision, through our own small local Expo module `modules/screenshot-text` (one Swift file: `readLines`, `clearPickedImages`; accurate level, language correction off). It never logs or writes the text.
+- The module deletes the picker's temporary copy after reading, also on failure; leftovers are cleared at app start and before each scan.
+- Needs the development build; **it will not work in Expo Go**. Picking uses `expo-image-picker`.
+- iPhone only: `features/scan/ocr.ios.ts`; `ocr.ts` is the stand-in elsewhere, and the pop-up option is hidden on web.
+- The result goes to the form through `features/scan/pending.ts` (memory only, never the page address).
 
 ## Shop matching (simple rules, no AI)
 
@@ -101,7 +94,7 @@ Keep the list in `src/features/scan/merchants.ts`. Each shop has a display name 
 | Amazon      | `amazon`, `amzn`                          |
 | Other       | (user types it)                           |
 
-Each shop also has a **category**: `takeaway` (Uber Eats, Deliveroo, Just Eat, McDonald's, Wetherspoon, KFC, Domino's, Greggs) or `shopping` (ASOS, Amazon). "Other" shops default to `other` and the user can change it. The confirm screen shows the category and lets the user change it before saving.
+Each shop also has a **category**: `takeaway` (Uber Eats, Deliveroo, Just Eat, McDonald's, Wetherspoon, KFC, Domino's, Greggs) or `shopping` (ASOS, Amazon). "Other" shops default to `other` and the user can change it. The order form shows the category and lets the user change it before saving. From a screenshot, an unknown shop with a delivery or service fee pre-selects `takeaway`; the form never creates `other`.
 
 Matching rules:
 
@@ -111,18 +104,18 @@ Matching rules:
 
 ### Amount rules
 
-- Look for money like `£12.50`, `£12`, `12.50 GBP`, `-£12.50`.
-- If a line has a shop name, use the amount on the **same line**, or the **next line** if the same line has none.
-- On order pages and receipts, prefer the amount next to words like `total`, `order total`, `you paid`, `charged`.
-- Ignore amounts next to `balance`, `available`, `subtotal`, `delivery fee`, `service fee`, `tip`, `refund`, `saved`.
-- Ignore amounts above £500 (probably not a takeaway; let the user type it).
+- Money like `£12.50`, `£12`, `12.50 GBP`, `-£12.50`, `£1,234.50`; a number without £ counts only on a total line.
+- "Paid"/"charged" lines first, then "total", then the amount on or under the shop's name, then the largest.
+- Ignore amounts next to `balance`, `available`, `subtotal`, `delivery`, `service fee`, `tip`, `refund`, `saving`, `discount`, `voucher`, `promo`, `credit`, `off`.
+- Ignore amounts above £500 (the user can type it).
 - Store money as **whole pence** (`1250` for £12.50). Never use floats for saving.
+- If two shops appear, a delivery app (Uber Eats, Deliveroo, Just Eat) wins.
 
 ### Date rules
 
 - Look for UK dates like `13 Dec`, `13 December 2026`, `13/12/2026`, `Today`, `Yesterday`.
 - Treat `13/12/2026` as day/month/year (UK), never month/day.
-- If no date is found, use today.
+- If no date is found, or it is in the future, use today. A date without a year is the latest one not in the future.
 
 ### Duplicates
 
@@ -279,9 +272,9 @@ src/
     (tabs)/home.tsx       # Home (the root index.tsx only redirects)
     (tabs)/settings.tsx
     log-order.tsx         # page: type an order in, or edit one (with an id)
-    scan/confirm.tsx      # screenshot confirm screen
+    scan.tsx              # "Reading your screenshot", then the order form
   features/
-    scan/                 # screenshot reading: ocr.ts, merchants.ts, parse.ts, tests
+    scan/                 # screenshot reading: ocr.ios.ts, parse.ts, merchants.ts, pending.ts, tests
     orders/               # save, list, delete orders
     auth/
   components/             # shared UI (Button, Card, Chip, ProgressBar)

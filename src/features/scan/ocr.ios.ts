@@ -17,6 +17,9 @@ export const canScan = ScreenshotText !== null;
 let pending: Promise<Scan> | null = null;
 
 export const pendingScan = () => pending;
+export function clearPendingScan() {
+  pending = null;
+}
 
 async function read(uri: string): Promise<Scan> {
   let order: ScannedOrder | null = null;

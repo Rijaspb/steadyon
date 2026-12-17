@@ -31,7 +31,7 @@ type Orders = {
   /** True while "Try again" is asking Supabase. */
   retrying: boolean;
   reload: () => void;
-  /** Saves a typed order, then reloads the totals and the list so Home is right straight away. */
+  /** Saves a new order, then reloads the totals and the list so Home is right straight away. */
   addOrder: (order: NewOrder) => Promise<void>;
   /** Changes an order, then reloads like `addOrder`. */
   updateOrder: (id: string, order: NewOrder) => Promise<void>;

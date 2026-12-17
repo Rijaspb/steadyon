@@ -50,9 +50,11 @@ export type NewOrder = {
   /** ISO time */
   orderedAt: string;
   category: CategoryId;
+  /** Only used when the order is first saved: editing never changes it. */
+  source?: Order["source"];
 };
 
-/** Saves a typed order. The source is always "manual" here. */
+/** Saves a new order, typed ("manual") or read from a screenshot. */
 export async function insertOrder(order: NewOrder): Promise<void> {
   const client = requireSupabase();
   const { data: session, error: sessionError } = await client.auth.getSession();
@@ -64,7 +66,7 @@ export async function insertOrder(order: NewOrder): Promise<void> {
     amount_pence: order.amountPence,
     ordered_at: order.orderedAt,
     category: order.category,
-    source: "manual",
+    source: order.source ?? "manual",
   });
   if (error) throw error;
 }

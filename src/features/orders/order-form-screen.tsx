@@ -1,7 +1,8 @@
 // "Type it in": shop, amount, date and category. Saves one order (source "manual").
+// After reading a screenshot it opens filled in with what was found (source "screenshot").
 // With an `id` it edits that order instead, and can delete it.
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert as NativeAlert,
   KeyboardAvoidingView,
@@ -20,6 +21,7 @@ import { TextLink } from "@/components/text-link";
 import { categories, categoryById, type CategoryId } from "@/features/categories";
 import { useOrders } from "@/features/orders/provider";
 import { findMerchant, suggestMerchants } from "@/features/scan/merchants";
+import { clearScanned, peekScanned } from "@/features/scan/pending";
 import { useSetup } from "@/features/setup/provider";
 
 import { dayBefore, orderedAtFor, parseUkDate, toUkDateText, ukDay } from "./dates";
@@ -36,24 +38,34 @@ export function OrderFormScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const editing = id !== undefined;
   const existing = editing ? recent.find((o) => o.id === id) : undefined;
-  const existingDay = existing ? ukDay(existing.orderedAt) : null;
   const todayNow = ukDay(new Date());
 
-  const [shop, setShop] = useState(existing?.merchant ?? "");
-  const [amount, setAmount] = useState(existing ? penceToText(existing.amountPence) : "");
+  // What was just read from a screenshot, if that is how we got here. Taken once.
+  const [scanned] = useState(() => (editing ? null : peekScanned()));
+  useEffect(() => clearScanned(), []);
+  const read = scanned?.order ?? null;
+  const unreadable = scanned !== null && read === null;
+
+  // What the fields start with: the order being edited, or what was read, or nothing.
+  const existingDay = existing ? ukDay(existing.orderedAt) : null;
+  const startDay = existingDay ?? read?.day ?? null;
+  const startShop = existing?.merchant ?? read?.shop ?? "";
+  const startPence = existing?.amountPence ?? read?.amountPence ?? null;
+  const startCategory = existing ? existing.category : (read?.category ?? null);
+
+  const [shop, setShop] = useState(startShop);
+  const [amount, setAmount] = useState(startPence === null ? "" : penceToText(startPence));
   const [dayChoice, setDayChoice] = useState<DayChoice>(
-    !existingDay || existingDay === todayNow ? "today" : existingDay === dayBefore(todayNow) ? "yesterday" : "other",
+    !startDay || startDay === todayNow ? "today" : startDay === dayBefore(todayNow) ? "yesterday" : "other",
   );
   const [otherDay, setOtherDay] = useState(
-    existingDay && existingDay !== todayNow && existingDay !== dayBefore(todayNow) ? toUkDateText(existingDay) : "",
+    startDay && startDay !== todayNow && startDay !== dayBefore(todayNow) ? toUkDateText(startDay) : "",
   );
-  const [category, setCategory] = useState<CategoryId | null>(
-    existing && existing.category !== "other" ? existing.category : null,
-  );
+  const [category, setCategory] = useState<CategoryId | null>(startCategory === "other" ? null : startCategory);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<"save" | "delete" | null>(null);
   // The known shop the category was last filled in for, so typing more does not undo the user's choice.
-  const filledFor = useRef<string | null>(existing ? (findMerchant(existing.merchant)?.name ?? null) : null);
+  const filledFor = useRef<string | null>(findMerchant(startShop)?.name ?? null);
 
   const onShop = (text: string) => {
     setShop(text);
@@ -141,7 +153,9 @@ export function OrderFormScreen() {
     setFailed(null);
     setSaving(true);
     try {
-      await addOrder({ merchant, amountPence, orderedAt: orderedAtFor(chosenDay), category: chosen });
+      // A screenshot that could not be read was typed in by hand.
+      const source = read ? "screenshot" : "manual";
+      await addOrder({ merchant, amountPence, orderedAt: orderedAtFor(chosenDay), category: chosen, source });
       router.back();
     } catch {
       // Keep everything the user typed.
@@ -186,11 +200,16 @@ export function OrderFormScreen() {
         >
           <View className="gap-3 pt-8 pb-4">
             <Text variant="hero" accessibilityRole="header">
-              {editing ? "Edit order" : "Type it in"}
+              {editing ? "Edit order" : read ? "Check your order" : "Type it in"}
             </Text>
             <Text tone="text-muted">
-              {editing ? "Change it, or delete it." : "Add an order you made. It stays between you and us."}
+              {editing
+                ? "Change it, or delete it."
+                : read
+                  ? "Read on your phone. Check it, then save."
+                  : "Add an order you made. It stays between you and us."}
             </Text>
+            {unreadable ? <Alert tone="error" message="We couldn’t read that. Type it in instead." /> : null}
           </View>
 
           <View className="gap-6 pb-6">
@@ -300,6 +319,11 @@ export function OrderFormScreen() {
           ) : null}
           <Button title={editing ? "Save changes" : "Save order"} disabled={!valid} loading={saving} onPress={save} />
           {editing ? <TextLink danger strong title="Delete order" disabled={saving} onPress={confirmDelete} /> : null}
+          {__DEV__ && scanned ? (
+            <Text variant="caption" tone="text-muted" className="text-center">
+              {`Copies left: ${scanned.leftover}`}
+            </Text>
+          ) : null}
         </View>
       </View>
     </KeyboardAvoidingView>
